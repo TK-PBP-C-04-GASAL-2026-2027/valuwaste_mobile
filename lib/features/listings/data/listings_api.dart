@@ -71,6 +71,12 @@ class ListingsApi {
     return context['is_admin'] == true;
   }
 
+  Future<String> fetchProfileAddress() async {
+    final context = await _getContext();
+
+    return (context['address'] as String? ?? '').trim();
+  }
+
   Future<void> createListing(Map<String, String> fields, {XFile? image}) async {
     await _write('POST', '$basePath/listings/', fields: fields, image: image);
   }

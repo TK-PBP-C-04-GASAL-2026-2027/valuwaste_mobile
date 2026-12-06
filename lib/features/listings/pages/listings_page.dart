@@ -66,6 +66,7 @@ class _ListingsPageState extends State<ListingsPage> {
   Future<void> _openNewListing() async {
     try {
       final categories = await _api.fetchCategories();
+      final address = await _api.fetchProfileAddress();
 
       if (!mounted) return;
 
@@ -79,8 +80,11 @@ class _ListingsPageState extends State<ListingsPage> {
       final created = await Navigator.push<bool>(
         context,
         MaterialPageRoute(
-          builder: (context) =>
-              ListingFormPage(api: _api, categories: categories),
+          builder: (context) => ListingFormPage(
+            api: _api,
+            categories: categories,
+            defaultAddress: address,
+          ),
         ),
       );
 

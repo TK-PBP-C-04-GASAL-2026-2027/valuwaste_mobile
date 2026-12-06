@@ -17,11 +17,13 @@ class ListingFormPage extends StatefulWidget {
     required this.api,
     required this.categories,
     this.listing,
+    this.defaultAddress = '',
   });
 
   final ListingsApi api;
   final List<WasteCategory> categories;
   final WasteListing? listing;
+  final String defaultAddress;
 
   @override
   State<ListingFormPage> createState() => _ListingFormPageState();
@@ -63,6 +65,8 @@ class _ListingFormPageState extends State<ListingFormPage> {
 
       _categoryId = listing.categoryId;
       _status = listing.status;
+    } else {
+      _locationController.text = widget.defaultAddress;
     }
   }
 
@@ -537,9 +541,32 @@ class _ListingFormPageState extends State<ListingFormPage> {
             _buildField(
               label: 'Pickup location',
               controller: _locationController,
-              hint: 'e.g. Depok',
+              hint: 'Enter pickup address',
               maxLength: 255,
+              validator: (value) {
+                final address = value?.trim() ?? '';
+
+                if (address.isEmpty) {
+                  return 'Pickup location is required.';
+                }
+
+                if (address.length > 255) {
+                  return 'Please shorten the pickup address.';
+                }
+
+                return null;
+              },
             ),
+
+            if (!_isEditing && widget.defaultAddress.isNotEmpty) ...[
+              const Text(
+                'Pre-filled from your profile. '
+                'You can change your pickup location.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+
+              const SizedBox(height: 16),
+            ],
 
             _buildField(
               label: 'Description',
