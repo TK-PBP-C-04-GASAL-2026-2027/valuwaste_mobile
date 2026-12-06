@@ -90,7 +90,7 @@ Perbedaan utama ValuWaste ada pada mekanisme penggabungan pasokan dari penjual y
 
 | Modul | Penanggung jawab | Branch | Folder Flutter | API Django |
 |---|---|---|---|---|
-| 1. Autentikasi, RBAC & User Profile | Jeudi Augusto Asadullah | `modul_1_jeudi` | `lib/features/auth/` | Data demo lokal |
+| 1. Autentikasi, RBAC & User Profile | Jeudi Augusto Asadullah | `modul_1_jeudi` | `lib/features/auth/` | Form Django di /auth/ |
 | 2. Waste Inventory & Listing | Pearlita Anindya Prameswari | `modul_2_pearl` | `lib/features/listings/` | menyusul |
 | 3. Discovery & Category-First Search | Rania Aqila | `modul_3_nia` | `lib/features/discovery/` | menyusul |
 | 4. Waste Request & Supply Aggregation | Muhammad Faza Aqila | `modul_4_faza` | `lib/features/aggregation/` | `/api/v1/aggregation/` |
@@ -100,13 +100,21 @@ Kode bersama (tema, navigasi, koneksi API) ada di `lib/core/`.
 
 ### Modul 1 pada Checkpoint 1
 
-Jeudi Augusto Asadullah (2506656822) mengerjakan alur masuk, tampilan profil, menu sesuai peran, dan keluar di Flutter. Untuk mencoba, buka **Profile**, masukkan username `seller`, `buyer`, atau `admin` dengan password `demo123`. Sesi demo tersimpan di memori sampai pengguna keluar atau aplikasi dimulai ulang. Integrasi autentikasi dengan layanan tim akan ditentukan setelah diskusi.
+Buka **Profile** untuk masuk atau mendaftar sebagai seller atau company buyer. Flutter merender formulir akun dari Django, mengirim token CSRF, dan menggunakan sesi yang sama dengan API inventory. Profil, foto, kata sandi, status verifikasi, dan pengelolaan akun admin tersimpan di server.
+
+Untuk menguji bersama Modul 2 di Chrome, jalankan backend lokal dengan konfigurasi CORS tim pada port 8000, lalu jalankan:
+
+```bash
+flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+Masuk menggunakan akun seller aktif, lalu buka **My listings**. Gunakan host `localhost` untuk kedua aplikasi agar cookie sesi tersedia.
 
 ## Daftar Endpoint API
 
 Semua endpoint adalah Django REST Framework di server web ValuWaste.
 
-- **Base URL:** `http://enrico-oscar-valuwaste.pws.cs.ui.ac.id` (pakai `http`, bukan `https`)
+- **Base URL:** `https://enrico-oscar-valuwaste.pws.cs.ui.ac.id`
 - **Login:** session Django lewat `CookieRequest` dari `pbp_django_auth`. Satu `CookieRequest` dibuat di `lib/app.dart` dan dipakai semua modul.
 - **Header wajib:** `X-ValuWaste-Client: mobile` (sudah dipasang otomatis di `lib/core/network/api_client.dart`). Header ini membuat POST/PATCH/DELETE dari aplikasi tidak ditolak cek CSRF.
 - **Format error:** `{"detail": "..."}` atau `{"<field>": ["..."]}` (format bawaan DRF).
@@ -181,9 +189,21 @@ Butuh login (buyer, seller, atau admin). Buyer melihat pesanannya, seller meliha
 | GET | `orders/[?q=<teks>&status=<STATUS>]` | Daftar pesanan |
 | GET | `orders/<code>/` | Detail pesanan dan riwayat pelacakan |
 
-### Modul 1, 2, 3
+### Modul 1 · Autentikasi dan profil (`/auth/`)
 
-Diisi oleh pemilik modul masing-masing (method, endpoint, fungsi), dengan format tabel yang sama seperti Modul 4.
+Formulir berikut menggunakan sesi Django. Flutter mengambil field, pilihan peran, nilai profil, dan token CSRF dari formulir server. Pesan validasi ditampilkan pada halaman akun.
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET, POST | `login/` | Masuk dengan akun Django |
+| POST | `logout/` | Akhiri sesi untuk semua modul |
+| GET, POST | `register/seller/`, `register/buyer/` | Daftar sesuai peran |
+| GET, POST | `profile/` | Lihat dan ubah data profil serta foto |
+| GET, POST | `profile/password/` | Ubah kata sandi |
+| POST | `profile/deactivate/` | Nonaktifkan akun sendiri |
+| GET | `manage-users/` | Lihat daftar pengguna sebagai admin |
+| GET, POST | `manage-users/create/`, `manage-users/<id>/edit/` | Buat dan ubah akun |
+| POST | `manage-users/<id>/status/`, `manage-users/<id>/delete/` | Verifikasi, blokir, atau hapus akun |
 
 ## Sumber Data
 
@@ -255,5 +275,5 @@ assets/fonts/              DM Sans (SIL Open Font License, lihat OFL.txt)
 | Muhammad Faza Aqila | | | |
 | Enrico Oscar Harits Caloh | | | |
 | Pearlita Anindya Prameswari | | | |
-| Jeudi Augusto Asadullah | OpenAI Codex | Prototipe sesi lokal, halaman Profile, dan pengujian Flutter | Menunggu tinjauan Jeudi |
+| Jeudi Augusto Asadullah | OpenAI Codex | Integrasi sesi Django di Flutter, formulir akun, dan pengujian | Menunggu tinjauan Jeudi |
 | Rania Aqila | | | |
