@@ -16,10 +16,12 @@ class ListingFormPage extends StatefulWidget {
     super.key,
     required this.api,
     required this.categories,
+    this.listing,
   });
 
   final ListingsApi api;
   final List<WasteCategory> categories;
+  final WasteListing? listing;
 
   @override
   State<ListingFormPage> createState() => _ListingFormPageState();
@@ -43,6 +45,26 @@ class _ListingFormPageState extends State<ListingFormPage> {
   Uint8List? _imageBytes;
 
   final ImagePicker _picker = ImagePicker();
+
+  bool get _isEditing => widget.listing != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final listing = widget.listing;
+
+    if (listing != null) {
+      _titleController.text = listing.title;
+      _descriptionController.text = listing.description;
+      _quantityController.text = listing.quantity.toStringAsFixed(2);
+      _priceController.text = listing.pricePerKg.toStringAsFixed(2);
+      _locationController.text = listing.pickupLocation;
+
+      _categoryId = listing.categoryId;
+      _status = listing.status;
+    }
+  }
 
   @override
   void dispose() {
@@ -190,7 +212,15 @@ class _ListingFormPageState extends State<ListingFormPage> {
     };
 
     try {
-      await widget.api.createListing(fields, image: _selectedImage);
+      if (_isEditing) {
+        await widget.api.updateListing(
+          widget.listing!.id,
+          fields,
+          image: _selectedImage,
+        );
+      } else {
+        await widget.api.createListing(fields, image: _selectedImage);
+      }
 
       if (!mounted) return;
 
@@ -228,6 +258,26 @@ class _ListingFormPageState extends State<ListingFormPage> {
         ),
 
         const SizedBox(height: 12),
+        if (_imageBytes == null &&
+            widget.listing?.image?.isNotEmpty == true) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.network(
+              widget.listing!.image!,
+              height: 180,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('Existing photo could not be displayed.'),
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: 8),
+        ],
 
         if (_imageBytes != null) ...[
           ClipRRect(
@@ -246,7 +296,11 @@ class _ListingFormPageState extends State<ListingFormPage> {
         OutlinedButton.icon(
           onPressed: _isSaving ? null : _pickImage,
           icon: const Icon(Icons.photo_library_outlined),
-          label: Text(_selectedImage == null ? 'Choose photo' : 'Change photo'),
+          label: Text(
+            _selectedImage != null || widget.listing?.image?.isNotEmpty == true
+                ? 'Change photo'
+                : 'Choose photo',
+          ),
         ),
 
         if (_selectedImage != null)
@@ -402,9 +456,11 @@ class _ListingFormPageState extends State<ListingFormPage> {
         child: ListView(
           padding: VwSpacing.page,
           children: [
-            const PageHeader(
-              title: 'List your materials',
-              subtitle: 'Share your available materials with buyers.',
+            PageHeader(
+              title: _isEditing ? 'Edit listing' : 'List your materials',
+              subtitle: _isEditing
+                  ? 'Update your material information.'
+                  : 'Share your available materials with buyers.',
             ),
 
             const SizedBox(height: 24),
@@ -496,8 +552,13 @@ class _ListingFormPageState extends State<ListingFormPage> {
               child: DropdownButtonFormField<String>(
                 initialValue: _status,
                 items: [
-                  for (final status in ['available', 'draft', 'deactivated'])
-                    DropdownMenuItem(
+                  for (final status in <String>{
+                    'available',
+                    'draft',
+                    'deactivated',
+                    if (widget.listing != null) widget.listing!.status,
+                  })
+                    DropdownMenuItem<String>(
                       value: status,
                       child: Text(WasteListing.statusLabels[status] ?? status),
                     ),
@@ -532,7 +593,11 @@ class _ListingFormPageState extends State<ListingFormPage> {
 
             FilledButton(
               onPressed: _isSaving ? null : _submit,
-              child: Text(_isSaving ? 'Publishing...' : 'Publish listing'),
+              child: Text(
+                _isSaving
+                    ? (_isEditing ? 'Saving...' : 'Publishing...')
+                    : (_isEditing ? 'Save changes' : 'Publish listing'),
+              ),
             ),
 
             const SizedBox(height: 8),

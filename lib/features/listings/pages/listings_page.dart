@@ -25,6 +25,7 @@ class _ListingsPageState extends State<ListingsPage> {
   late Future<List<WasteListing>> _future;
 
   String _search = '';
+  final Set<int> _deletingIds = {};
 
   @override
   void initState() {
@@ -81,6 +82,107 @@ class _ListingsPageState extends State<ListingsPage> {
 
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _openEditListing(WasteListing listing) async {
+    try {
+      final categories = await _api.fetchCategories();
+
+      if (!mounted) return;
+
+      final updated = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ListingFormPage(
+            api: _api,
+            categories: categories,
+            listing: listing,
+          ),
+        ),
+      );
+
+      if (!mounted) return;
+
+      if (updated == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Listing updated successfully.')),
+        );
+
+        await _reload();
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _deleteListing(WasteListing listing) async {
+    if (_deletingIds.contains(listing.id)) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete listing?'),
+          content: Text(
+            'Are you sure you want to delete '
+            '"${listing.title}"?\n\n'
+            'This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    if (_deletingIds.contains(listing.id)) return;
+
+    setState(() {
+      _deletingIds.add(listing.id);
+    });
+
+    try {
+      await _api.deleteListing(listing.id);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Listing deleted successfully.')),
+      );
+
+      await _reload();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _deletingIds.remove(listing.id);
+        });
+      }
     }
   }
 
@@ -203,6 +305,7 @@ class _ListingsPageState extends State<ListingsPage> {
   }
 
   Widget _buildListing(WasteListing listing) {
+    final isDeleting = _deletingIds.contains(listing.id);
     return Column(
       children: [
         Padding(
@@ -252,7 +355,25 @@ class _ListingsPageState extends State<ListingsPage> {
 
                   const SizedBox(height: 12),
 
-                  const OutlinedButton(onPressed: null, child: Text('Edit')),
+                  OutlinedButton(
+                    onPressed: isDeleting
+                        ? null
+                        : () => _openEditListing(listing),
+                    child: const Text('Edit'),
+                  ),
+
+                  TextButton(
+                    onPressed: isDeleting
+                        ? null
+                        : () => _deleteListing(listing),
+                    child: Text(
+                      isDeleting ? 'Deleting...' : 'Delete',
+                      style: const TextStyle(
+                        color: AppColors.danger,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],
