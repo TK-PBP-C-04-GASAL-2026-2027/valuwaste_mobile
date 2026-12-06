@@ -328,14 +328,12 @@ class _ListingFormPageState extends State<ListingFormPage> {
     return decimal.isEmpty ? integer : '$integer,$decimal';
   }
 
-  double _previewNumber(String text) {
-    final number = double.tryParse(text.trim());
+  double _previewNumber(String text, {required int maxIntegerDigits}) {
+    final error = _validateNumber(text, maxIntegerDigits: maxIntegerDigits);
 
-    if (number == null || !number.isFinite || number < 0) {
-      return 0;
-    }
+    if (error != null) return 0;
 
-    return number;
+    return double.tryParse(text.trim()) ?? 0;
   }
 
   Widget _previewRow(String label, String value) {
@@ -362,9 +360,12 @@ class _ListingFormPageState extends State<ListingFormPage> {
   }
 
   Widget _buildPreview() {
-    final quantity = _previewNumber(_quantityController.text);
+    final quantity = _previewNumber(
+      _quantityController.text,
+      maxIntegerDigits: 8,
+    );
 
-    final price = _previewNumber(_priceController.text);
+    final price = _previewNumber(_priceController.text, maxIntegerDigits: 10);
 
     final total = quantity * price;
 

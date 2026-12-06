@@ -315,6 +315,7 @@ class _ListingsPageState extends State<ListingsPage> {
                   child: TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search material',
+                      prefixIcon: Icon(Icons.search),
                     ),
                     onChanged: (value) {
                       setState(() {
@@ -446,6 +447,48 @@ class _ListingsPageState extends State<ListingsPage> {
     );
   }
 
+  Widget _buildStatusBadge(WasteListing listing) {
+    Color background;
+    Color foreground;
+
+    switch (listing.status) {
+      case 'available':
+        background = AppColors.head;
+        foreground = AppColors.ink2;
+        break;
+
+      case 'reserved':
+        background = AppColors.amberTint;
+        foreground = AppColors.amber;
+        break;
+
+      case 'out_of_stock':
+        background = AppColors.dangerTint;
+        foreground = AppColors.danger;
+        break;
+
+      default:
+        background = AppColors.paper;
+        foreground = AppColors.muted;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        listing.statusLabel,
+        style: TextStyle(
+          color: foreground,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
   Widget _buildListing(WasteListing listing) {
     final isDeleting = _deletingIds.contains(listing.id);
     return Column(
@@ -463,8 +506,17 @@ class _ListingsPageState extends State<ListingsPage> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
 
+                    Text(
+                      listing.categoryName,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
                     Text(
                       '${_formatNumber(listing.quantity)} kg'
                       ' · Rp${_formatNumber(listing.pricePerKg)}/kg',
@@ -490,10 +542,7 @@ class _ListingsPageState extends State<ListingsPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    listing.statusLabel,
-                    style: const TextStyle(fontSize: 13),
-                  ),
+                  _buildStatusBadge(listing),
 
                   const SizedBox(height: 12),
 
