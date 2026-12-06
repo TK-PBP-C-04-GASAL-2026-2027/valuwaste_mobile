@@ -6,11 +6,13 @@ import '../../../core/widgets/state_views.dart';
 
 import '../data/listings_api.dart';
 import '../data/waste_category.dart';
+import '../../../core/widgets/vw_app_bar.dart';
 
 class CategoriesPage extends StatefulWidget {
-  const CategoriesPage({super.key, required this.api});
+  const CategoriesPage({super.key, required this.api, this.showMenu = false});
 
   final ListingsApi api;
+  final bool showMenu;
 
   @override
   State<CategoriesPage> createState() => _CategoriesPageState();
@@ -151,46 +153,55 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   Widget _buildCategory(WasteCategory category) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      category.name,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      category.description.isEmpty
-                          ? 'No description'
-                          : category.description,
-                      style: const TextStyle(color: AppColors.muted),
-                    ),
-                  ],
-                ),
+              Text(
+                category.name,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
 
-              IconButton(
-                tooltip: 'Edit category',
-                onPressed: _isBusy
-                    ? null
-                    : () => _openEditor(category: category),
-                icon: const Icon(Icons.edit_outlined),
+              const SizedBox(height: 6),
+
+              Text(
+                category.description.isEmpty
+                    ? 'No description available'
+                    : category.description,
+                style: const TextStyle(color: AppColors.muted),
               ),
 
-              IconButton(
-                tooltip: 'Delete category',
-                onPressed: _isBusy ? null : () => _deleteCategory(category),
-                icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+              const SizedBox(height: 12),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed: _isBusy
+                        ? null
+                        : () => _openEditor(category: category),
+                    child: const Text('Edit'),
+                  ),
+
+                  const SizedBox(width: 8),
+
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: AppColors.dangerTint,
+                      foregroundColor: AppColors.danger,
+                    ),
+                    onPressed: _isBusy ? null : () => _deleteCategory(category),
+                    child: const Text('Delete'),
+                  ),
+                ],
               ),
             ],
           ),
         ),
+
         const Divider(),
       ],
     );
@@ -199,7 +210,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('ValuWaste')),
+      appBar: widget.showMenu
+          ? const VwAppBar()
+          : AppBar(title: const Text('ValuWaste')),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: FutureBuilder<List<WasteCategory>>(
@@ -212,10 +225,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
               padding: VwSpacing.page,
               children: [
                 const PageHeader(
-                  title: 'Master categories',
+                  title: 'Waste Category Management',
                   subtitle:
-                      'Manage material categories '
-                      'available on ValuWaste.',
+                      'Manage the material categories available on ValuWaste.',
                 ),
 
                 const SizedBox(height: 16),
@@ -223,7 +235,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 FilledButton.icon(
                   onPressed: _isBusy ? null : () => _openEditor(),
                   icon: const Icon(Icons.add),
-                  label: const Text('New category'),
+                  label: const Text('Add category'),
                 ),
 
                 if (_isBusy) ...[
@@ -247,10 +259,44 @@ class _CategoriesPageState extends State<CategoriesPage> {
                     title: 'No categories yet',
                     message: 'Create a category to get started.',
                   )
-                else ...[
-                  const Divider(),
-                  for (final category in categories) _buildCategory(category),
-                ],
+                else
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.paper,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Category List',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ),
+                            Text(
+                              '${categories.length} '
+                              '${categories.length == 1 ? 'category' : 'categories'}',
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+                        const Divider(),
+
+                        for (final category in categories)
+                          _buildCategory(category),
+                      ],
+                    ),
+                  ),
               ],
             );
           },

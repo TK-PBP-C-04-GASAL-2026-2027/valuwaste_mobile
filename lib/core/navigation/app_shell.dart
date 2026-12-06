@@ -29,7 +29,11 @@
 //   )
 // =============================================================================
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
 
+import '../../features/listings/data/listings_api.dart';
+import '../../features/listings/pages/categories_page.dart';
 import '../../features/aggregation/pages/requests_page.dart';
 import '../../features/auth/pages/profile_page.dart';
 import '../../features/discovery/pages/market_page.dart';
@@ -92,7 +96,9 @@ class _AppShellState extends State<AppShell> {
           if (!(i == 1 && _role == DemoAccount.buyer) &&
               !(i == 2 && _role == DemoAccount.seller))
             AppMenuItem(
-              label: _pages[i].label,
+              label: i == 1 && _role == DemoAccount.admin
+                  ? 'Waste Categories'
+                  : _pages[i].label,
               selected: i == _index,
               onTap: () => _select(i),
             ),
@@ -111,7 +117,15 @@ class _AppShellState extends State<AppShell> {
         index: _index,
         children: [
           for (var i = 0; i < _pages.length; i++)
-            _opened.contains(i) ? _pages[i].page : const SizedBox.shrink(),
+            if (!_opened.contains(i))
+              const SizedBox.shrink()
+            else if (i == 1 && _role == DemoAccount.admin)
+              CategoriesPage(
+                api: ListingsApi(context.read<CookieRequest>()),
+                showMenu: true,
+              )
+            else
+              _pages[i].page,
         ],
       ),
     );
