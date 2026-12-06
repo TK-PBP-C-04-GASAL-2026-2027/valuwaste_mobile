@@ -11,6 +11,7 @@ import 'listing_form_page.dart';
 
 import '../data/listings_api.dart';
 import '../data/waste_listing.dart';
+import 'categories_page.dart';
 
 class ListingsPage extends StatefulWidget {
   const ListingsPage({super.key});
@@ -23,14 +24,18 @@ class _ListingsPageState extends State<ListingsPage> {
   late final ListingsApi _api = ListingsApi(context.read<CookieRequest>());
 
   late Future<List<WasteListing>> _future;
+  late Future<bool> _adminFuture;
 
   String _search = '';
+  int _categoryFilter = 0;
+  String _statusFilter = '';
   final Set<int> _deletingIds = {};
 
   @override
   void initState() {
     super.initState();
     _future = _api.fetchListings();
+    _adminFuture = _api.isAdmin();
   }
 
   Future<void> _reload() async {
@@ -38,6 +43,7 @@ class _ListingsPageState extends State<ListingsPage> {
 
     setState(() {
       _future = future;
+      _adminFuture = _api.isAdmin();
     });
 
     try {
@@ -45,6 +51,16 @@ class _ListingsPageState extends State<ListingsPage> {
     } catch (_) {
       // Error ditampilkan melalui FutureBuilder.
     }
+  }
+
+  Future<void> _openCategories() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (context) => CategoriesPage(api: _api)),
+    );
+
+    if (!mounted) return;
+    await _reload();
   }
 
   Future<void> _openNewListing() async {
@@ -220,10 +236,32 @@ class _ListingsPageState extends State<ListingsPage> {
 
             final search = _search.trim().toLowerCase();
 
+            final categories = <int, String>{
+              for (final listing in listings)
+                listing.categoryId: listing.categoryName,
+            };
+
+            final categoryEntries = categories.entries.toList()
+              ..sort((a, b) => a.value.compareTo(b.value));
+
+            final selectedCategory = categories.containsKey(_categoryFilter)
+                ? _categoryFilter
+                : 0;
+
             final filteredListings = listings.where((listing) {
-              return listing.title.toLowerCase().contains(search) ||
+              final matchesSearch =
+                  listing.title.toLowerCase().contains(search) ||
                   listing.categoryName.toLowerCase().contains(search) ||
                   listing.description.toLowerCase().contains(search);
+
+              final matchesCategory =
+                  selectedCategory == 0 ||
+                  listing.categoryId == selectedCategory;
+
+              final matchesStatus =
+                  _statusFilter.isEmpty || listing.status == _statusFilter;
+
+              return matchesSearch && matchesCategory && matchesStatus;
             }).toList();
 
             final hasData =
@@ -251,6 +289,25 @@ class _ListingsPageState extends State<ListingsPage> {
                   label: const Text('New listing'),
                 ),
 
+                FutureBuilder<bool>(
+                  future: _adminFuture,
+                  builder: (context, adminSnapshot) {
+                    if (adminSnapshot.connectionState != ConnectionState.done ||
+                        adminSnapshot.data != true) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: OutlinedButton.icon(
+                        onPressed: _openCategories,
+                        icon: const Icon(Icons.category_outlined),
+                        label: const Text('Manage categories'),
+                      ),
+                    );
+                  },
+                ),
+
                 const SizedBox(height: 24),
 
                 LabeledField(
@@ -266,6 +323,91 @@ class _ListingsPageState extends State<ListingsPage> {
                     },
                   ),
                 ),
+                if (hasData && listings.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: LabeledField(
+                          label: 'Category',
+                          child: DropdownButtonFormField<int>(
+                            key: ValueKey('category-$selectedCategory'),
+                            initialValue: selectedCategory,
+                            isExpanded: true,
+                            items: [
+                              const DropdownMenuItem<int>(
+                                value: 0,
+                                child: Text('All categories'),
+                              ),
+                              for (final category in categoryEntries)
+                                DropdownMenuItem<int>(
+                                  value: category.key,
+                                  child: Text(
+                                    category.value,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _categoryFilter = value ?? 0;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: LabeledField(
+                          label: 'Status',
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey('status-$_statusFilter'),
+                            initialValue: _statusFilter,
+                            isExpanded: true,
+                            items: [
+                              const DropdownMenuItem<String>(
+                                value: '',
+                                child: Text('All statuses'),
+                              ),
+                              for (final status
+                                  in WasteListing.statusLabels.entries)
+                                DropdownMenuItem<String>(
+                                  value: status.key,
+                                  child: Text(
+                                    status.value,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _statusFilter = value ?? '';
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  if (selectedCategory != 0 || _statusFilter.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _categoryFilter = 0;
+                            _statusFilter = '';
+                          });
+                        },
+                        child: const Text('Reset filters'),
+                      ),
+                    ),
+                ],
 
                 const SizedBox(height: 24),
 
@@ -289,7 +431,7 @@ class _ListingsPageState extends State<ListingsPage> {
                 else if (filteredListings.isEmpty)
                   const MessageView(
                     title: 'No matching listings',
-                    message: 'Try searching for another material.',
+                    message: 'Try another search or change your filters.',
                   )
                 else ...[
                   const Divider(),
