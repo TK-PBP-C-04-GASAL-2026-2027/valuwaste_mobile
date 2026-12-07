@@ -131,6 +131,36 @@ void main() {
 
     expect(find.text('Publish listing'), findsOneWidget);
     expect(find.text('YOUR LISTING PREVIEW'), findsOneWidget);
+    expect(find.text('Material & quantity'), findsOneWidget);
+    expect(
+      find.text(
+        'Tell buyers what material you have and how much is available.',
+      ),
+      findsOneWidget,
+    );
+
+    expect(find.text('Material type'), findsOneWidget);
+    expect(find.text('Listing name'), findsOneWidget);
+    expect(find.text('Select material type'), findsOneWidget);
+
+    expect(find.text('Pickup & condition'), findsOneWidget);
+
+    expect(
+      find.text('Help buyers understand where and what they are collecting.'),
+      findsOneWidget,
+    );
+
+    expect(find.text('Material condition/description'), findsOneWidget);
+
+    expect(find.text('Show the material'), findsOneWidget);
+
+    expect(
+      find.text('Add a clear photo so buyers know what to expect.'),
+      findsOneWidget,
+    );
+
+    expect(find.text('Choose photo'), findsOneWidget);
+    expect(find.text('JPG or PNG recommended'), findsOneWidget);
   });
 
   testWidgets('handles an empty profile address', (tester) async {

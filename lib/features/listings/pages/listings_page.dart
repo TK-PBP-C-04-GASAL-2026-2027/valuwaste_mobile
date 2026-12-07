@@ -12,6 +12,7 @@ import 'listing_form_page.dart';
 import '../data/listings_api.dart';
 import '../data/waste_listing.dart';
 import 'categories_page.dart';
+import '../data/waste_category.dart';
 
 class ListingsPage extends StatefulWidget {
   const ListingsPage({super.key});
@@ -25,6 +26,7 @@ class _ListingsPageState extends State<ListingsPage> {
 
   late Future<List<WasteListing>> _future;
   late Future<bool> _adminFuture;
+  List<WasteCategory>? _masterCategories;
 
   String _search = '';
   int _categoryFilter = 0;
@@ -36,10 +38,35 @@ class _ListingsPageState extends State<ListingsPage> {
     super.initState();
     _future = _api.fetchListings();
     _adminFuture = _api.isAdmin();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await _api.fetchCategories();
+
+      if (!mounted) return;
+
+      setState(() {
+        _masterCategories = categories;
+
+        if (_categoryFilter != 0 &&
+            !categories.any((category) => category.id == _categoryFilter)) {
+          _categoryFilter = 0;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _masterCategories = null;
+      });
+    }
   }
 
   Future<void> _reload() async {
     final future = _api.fetchListings();
+    final categoriesFuture = _loadCategories();
 
     setState(() {
       _future = future;
@@ -51,6 +78,8 @@ class _ListingsPageState extends State<ListingsPage> {
     } catch (_) {
       // Error ditampilkan melalui FutureBuilder.
     }
+
+    await categoriesFuture;
   }
 
   Future<void> _openCategories() async {
@@ -230,19 +259,15 @@ class _ListingsPageState extends State<ListingsPage> {
           builder: (context, snapshot) {
             final listings = snapshot.data ?? <WasteListing>[];
 
-            final selling = listings
-                .where((listing) => listing.isAvailable)
-                .length;
-
-            final paused = listings
-                .where((listing) => listing.status == 'deactivated')
-                .length;
-
             final search = _search.trim().toLowerCase();
 
             final categories = <int, String>{
-              for (final listing in listings)
-                listing.categoryId: listing.categoryName,
+              if (_masterCategories != null)
+                for (final category in _masterCategories!)
+                  category.id: category.name
+              else
+                for (final listing in listings)
+                  listing.categoryId: listing.categoryName,
             };
 
             final categoryEntries = categories.entries.toList()
@@ -282,19 +307,6 @@ class _ListingsPageState extends State<ListingsPage> {
                       'Manage your waste listings, track available quantities, '
                       'and keep your inventory up to date.',
                 ),
-
-                if (hasData) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    '${listings.length} '
-                    '${listings.length == 1 ? 'listing' : 'listings'}'
-                    ' · $selling selling · $paused paused',
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
 
                 const SizedBox(height: 16),
 
@@ -339,7 +351,7 @@ class _ListingsPageState extends State<ListingsPage> {
                     },
                   ),
                 ),
-                if (hasData && listings.isNotEmpty) ...[
+                if (hasData) ...[
                   const SizedBox(height: 16),
 
                   Row(

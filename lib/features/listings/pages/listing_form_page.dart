@@ -151,10 +151,17 @@ class _ListingFormPageState extends State<ListingFormPage> {
     );
   }
 
-  Widget _sectionTitle(String title) {
+  Widget _sectionTitle(String title, String subtitle) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          Text(subtitle, style: const TextStyle(color: AppColors.muted)),
+        ],
+      ),
     );
   }
 
@@ -245,77 +252,92 @@ class _ListingFormPageState extends State<ListingFormPage> {
   }
 
   Widget _buildImagePicker() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Material photo (optional)',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'Add a photo to help buyers understand '
-          'the condition of your materials.',
-          style: TextStyle(color: AppColors.muted),
-        ),
-
-        const SizedBox(height: 12),
-        if (_imageBytes == null &&
-            widget.listing?.image?.isNotEmpty == true) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              widget.listing!.image!,
-              height: 180,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Existing photo could not be displayed.'),
-                );
-              },
-            ),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Show the material',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
 
           const SizedBox(height: 8),
-        ],
 
-        if (_imageBytes != null) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.memory(
-              _imageBytes!,
-              height: 180,
-              width: double.infinity,
-              fit: BoxFit.cover,
+          const Text(
+            'Add a clear photo so buyers know what to expect.',
+            style: TextStyle(color: AppColors.muted),
+          ),
+
+          const SizedBox(height: 12),
+
+          if (_imageBytes == null &&
+              widget.listing?.image?.isNotEmpty == true) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                widget.listing!.image!,
+                height: 180,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('Existing photo could not be displayed.'),
+                  );
+                },
+              ),
+            ),
+
+            const SizedBox(height: 12),
+          ],
+
+          if (_imageBytes != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.memory(
+                _imageBytes!,
+                height: 180,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+          ],
+
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(backgroundColor: AppColors.paper),
+            onPressed: _isSaving ? null : _pickImage,
+            child: Text(
+              _selectedImage != null ||
+                      widget.listing?.image?.isNotEmpty == true
+                  ? 'Change photo'
+                  : 'Choose photo',
             ),
           ),
+
+          if (_selectedImage != null)
+            TextButton(
+              onPressed: _isSaving ? null : _removeImage,
+              child: const Text(
+                'Remove photo',
+                style: TextStyle(color: AppColors.danger),
+              ),
+            ),
 
           const SizedBox(height: 8),
+
+          const Text(
+            'JPG or PNG recommended',
+            style: TextStyle(color: AppColors.muted, fontSize: 12),
+          ),
         ],
-
-        OutlinedButton.icon(
-          onPressed: _isSaving ? null : _pickImage,
-          icon: const Icon(Icons.photo_library_outlined),
-          label: Text(
-            _selectedImage != null || widget.listing?.image?.isNotEmpty == true
-                ? 'Change photo'
-                : 'Choose photo',
-          ),
-        ),
-
-        if (_selectedImage != null)
-          TextButton(
-            onPressed: _isSaving ? null : _removeImage,
-            child: const Text(
-              'Remove photo',
-              style: TextStyle(color: AppColors.danger),
-            ),
-          ),
-      ],
+      ),
     );
   }
 
@@ -475,21 +497,24 @@ class _ListingFormPageState extends State<ListingFormPage> {
 
             const SizedBox(height: 24),
 
-            _sectionTitle('Material & quantity'),
+            _sectionTitle(
+              'Material & quantity',
+              'Tell buyers what material you have and how much is available.',
+            ),
 
             _buildField(
-              label: 'Material title',
+              label: 'Listing name',
               controller: _titleController,
               hint: 'e.g. PET plastic',
               maxLength: 200,
             ),
 
             LabeledField(
-              label: 'Category',
+              label: 'Material type',
               child: DropdownButtonFormField<int>(
                 initialValue: _categoryId,
                 isExpanded: true,
-                hint: const Text('Select category'),
+                hint: const Text('Select material type'),
                 items: widget.categories.map((category) {
                   return DropdownMenuItem<int>(
                     value: category.id,
@@ -541,7 +566,10 @@ class _ListingFormPageState extends State<ListingFormPage> {
             const Divider(),
             const SizedBox(height: 16),
 
-            _sectionTitle('Pickup & condition'),
+            _sectionTitle(
+              'Pickup & condition',
+              'Help buyers understand where and what they are collecting.',
+            ),
 
             _buildField(
               label: 'Pickup location',
@@ -574,7 +602,7 @@ class _ListingFormPageState extends State<ListingFormPage> {
             ],
 
             _buildField(
-              label: 'Description',
+              label: 'Material condition/description',
               controller: _descriptionController,
               hint: 'Describe your materials',
               maxLines: 4,

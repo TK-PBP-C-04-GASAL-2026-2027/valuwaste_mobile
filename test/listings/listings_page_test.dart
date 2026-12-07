@@ -40,6 +40,17 @@ void main() {
     await pumpListings(tester, request);
 
     expect(find.text('My Listings'), findsOneWidget);
+    expect(
+      find.text(
+        'Manage your waste listings, track available quantities, '
+        'and keep your inventory up to date.',
+      ),
+      findsOneWidget,
+    );
+
+    expect(find.textContaining('selling ·'), findsNothing);
+
+    expect(find.text('All materials'), findsOneWidget);
     expect(find.text('Plastic bottles'), findsOneWidget);
     expect(find.text('Depok'), findsOneWidget);
     expect(find.text('100 kg · Rp5.000/kg'), findsOneWidget);
@@ -164,6 +175,7 @@ void main() {
 
   testWidgets('filters category and resets filters', (tester) async {
     final request = WidgetCookieRequest()
+      ..categories = [categoryJson(), categoryJson(id: 2, name: 'Glass')]
       ..listings = [
         listingJson(),
         listingJson(
@@ -444,5 +456,30 @@ void main() {
     await future;
 
     expect(find.text('Refreshed listing'), findsOneWidget);
+  });
+
+  testWidgets('shows admin categories even without matching seller listings', (
+    tester,
+  ) async {
+    final request = WidgetCookieRequest()
+      ..categories = [
+        categoryJson(),
+        categoryJson(id: 2, name: 'Glass'),
+        categoryJson(id: 3, name: 'Cardboard'),
+      ]
+      ..listings = [listingJson()];
+
+    await pumpListings(tester, request);
+
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Glass'), findsWidgets);
+    expect(find.text('Cardboard'), findsWidgets);
+
+    await tapText(tester, 'Glass');
+
+    expect(find.text('No matching listings'), findsOneWidget);
   });
 }
