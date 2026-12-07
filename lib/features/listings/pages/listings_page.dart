@@ -276,14 +276,25 @@ class _ListingsPageState extends State<ListingsPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: VwSpacing.page,
               children: [
-                PageHeader(
-                  title: 'My listings',
-                  subtitle: hasData
-                      ? '${listings.length} '
-                            '${listings.length == 1 ? 'listing' : 'listings'}'
-                            ' · $selling selling · $paused paused'
-                      : 'Manage your waste inventory.',
+                const PageHeader(
+                  title: 'My Listings',
+                  subtitle:
+                      'Manage your waste listings, track available quantities, '
+                      'and keep your inventory up to date.',
                 ),
+
+                if (hasData) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    '${listings.length} '
+                    '${listings.length == 1 ? 'listing' : 'listings'}'
+                    ' · $selling selling · $paused paused',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 16),
 
@@ -336,7 +347,7 @@ class _ListingsPageState extends State<ListingsPage> {
                     children: [
                       Expanded(
                         child: LabeledField(
-                          label: 'Category',
+                          label: 'Material',
                           child: DropdownButtonFormField<int>(
                             key: ValueKey('category-$selectedCategory'),
                             initialValue: selectedCategory,
@@ -344,7 +355,7 @@ class _ListingsPageState extends State<ListingsPage> {
                             items: [
                               const DropdownMenuItem<int>(
                                 value: 0,
-                                child: Text('All categories'),
+                                child: Text('All materials'),
                               ),
                               for (final category in categoryEntries)
                                 DropdownMenuItem<int>(
@@ -383,7 +394,9 @@ class _ListingsPageState extends State<ListingsPage> {
                                 DropdownMenuItem<String>(
                                   value: status.key,
                                   child: Text(
-                                    status.value,
+                                    status.key == 'available'
+                                        ? 'Available'
+                                        : status.value,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -483,7 +496,7 @@ class _ListingsPageState extends State<ListingsPage> {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        listing.statusLabel,
+        listing.status == 'available' ? 'Available' : listing.statusLabel,
         style: TextStyle(
           color: foreground,
           fontSize: 12,

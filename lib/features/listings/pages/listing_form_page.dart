@@ -430,7 +430,12 @@ class _ListingFormPageState extends State<ListingFormPage> {
             location.isEmpty ? 'Not specified' : location,
           ),
 
-          _previewRow('Status', WasteListing.statusLabels[_status] ?? _status),
+          _previewRow(
+            'Status',
+            _status == 'available'
+                ? 'Available'
+                : (WasteListing.statusLabels[_status] ?? _status),
+          ),
 
           const Divider(color: AppColors.ink2),
 
@@ -588,7 +593,11 @@ class _ListingFormPageState extends State<ListingFormPage> {
                   })
                     DropdownMenuItem<String>(
                       value: status,
-                      child: Text(WasteListing.statusLabels[status] ?? status),
+                      child: Text(
+                        status == 'available'
+                            ? 'Available'
+                            : (WasteListing.statusLabels[status] ?? status),
+                      ),
                     ),
                 ],
                 onChanged: _isSaving
