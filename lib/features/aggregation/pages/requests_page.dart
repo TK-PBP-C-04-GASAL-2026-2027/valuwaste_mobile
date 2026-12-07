@@ -1,154 +1,152 @@
-// =============================================================================
-// requests_page.dart - daftar Waste requests milik buyer (Modul 4)
-//
-// Desain: Figma lama "Responsive Marketplace Screens", D13 Waste Requests,
-// disusun untuk layar HP (pola M03/M06). Isi sama dengan halaman web
-// /aggregation/requests/: judul + keterangan, filter Search / Status /
-// Material / Supply, jumlah request, lalu daftar request.
-//
-// Data: GET /api/v1/aggregation/requests/?q=&status= (+ GET categories/ untuk
-// pilihan Material). Tarik ke bawah untuk memuat ulang.
-// =============================================================================
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/network/api_client.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/vw_app_bar.dart';
 import '../data/aggregation_api.dart';
-import '../data/request_filters.dart';
+import '../data/request_detail.dart';
 import '../data/waste_request.dart';
+import '../state/requests_controller.dart';
 import '../widgets/request_filter_form.dart';
 import '../widgets/request_row.dart';
+import 'request_detail_page.dart';
+import 'request_form_page.dart';
 
-class RequestsPage extends StatefulWidget {
-  const RequestsPage({super.key});
+class RequestsPage extends StatelessWidget {
+  const RequestsPage({super.key, this.api});
 
-  @override
-  State<RequestsPage> createState() => _RequestsPageState();
-}
-
-class _RequestsPageState extends State<RequestsPage> {
-  late final AggregationApi _api = AggregationApi(
-    context.read<CookieRequest>(),
-  );
-  RequestFilters _filters = const RequestFilters();
-  List<WasteCategory> _categories = const [];
-  late Future<List<WasteRequest>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _load();
-    _loadCategories();
-  }
-
-  Future<List<WasteRequest>> _load() async {
-    final requests = await _api.fetchRequests(filters: _filters);
-    return _filters.applyLocal(requests);
-  }
-
-  Future<void> _loadCategories() async {
-    try {
-      final categories = await _api.fetchCategories();
-      if (mounted) setState(() => _categories = categories);
-    } catch (_) {
-      // Pilihan Material cukup "All materials" kalau kategori gagal dimuat.
-    }
-  }
-
-  Future<void> _reload() async {
-    final future = _load();
-    setState(() => _future = future);
-    // Tunggu selesai supaya indikator tarik-untuk-memuat berhenti tepat waktu.
-    try {
-      await future;
-    } catch (_) {
-      // Error sudah ditampilkan oleh FutureBuilder.
-    }
-  }
-
-  void _applyFilters(RequestFilters filters) {
-    _filters = filters;
-    _reload();
-  }
+  /// Diisi API palsu saat test.
+  final AggregationApi? api;
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Scaffold(
-      appBar: const VwAppBar(),
-      body: RefreshIndicator(
-        onRefresh: _reload,
-        child: FutureBuilder<List<WasteRequest>>(
-          future: _future,
-          builder: (context, snapshot) {
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: VwSpacing.page,
-              children: [
-                const PageHeader(
-                  title: 'Waste requests',
-                  subtitle:
-                      'Enter the quantity you need. Supply from multiple '
-                      'sellers is combined to meet your target.',
-                ),
-                const SizedBox(height: 24),
-                RequestFilterForm(
-                  initial: _filters,
-                  categories: _categories,
-                  onApply: _applyFilters,
-                ),
-                const SizedBox(height: 24),
-                ..._results(snapshot, muted),
-              ],
-            );
-          },
+    return Provider<AggregationApi>(
+      create: (context) => api ?? AggregationApi(context.read<CookieRequest>()),
+      child: ChangeNotifierProvider<RequestsController>(
+        create: (context) =>
+            RequestsController(context.read<AggregationApi>())..start(),
+        child: const _RequestsView(),
+      ),
+    );
+  }
+}
+
+class _RequestsView extends StatelessWidget {
+  const _RequestsView();
+
+  Future<void> _openCreate(BuildContext context) async {
+    final controller = context.read<RequestsController>();
+    final api = context.read<AggregationApi>();
+    final created = await Navigator.of(context).push<RequestDetail>(
+      MaterialPageRoute(
+        builder: (_) =>
+            RequestFormPage(api: api, categories: controller.categories),
+      ),
+    );
+    if (created == null || !context.mounted) return;
+    controller.upsert(created.request);
+    _openDetail(context, created.request);
+  }
+
+  void _openDetail(BuildContext context, WasteRequest request) {
+    final controller = context.read<RequestsController>();
+    final api = context.read<AggregationApi>();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RequestDetailPage(
+          api: api,
+          requestId: request.id,
+          onChanged: controller.upsert,
         ),
       ),
     );
   }
 
-  List<Widget> _results(
-    AsyncSnapshot<List<WasteRequest>> snapshot,
-    Color muted,
-  ) {
-    if (snapshot.connectionState != ConnectionState.done) {
-      return const [
-        Padding(padding: EdgeInsets.only(top: 24), child: LoadingView()),
-      ];
+  Future<void> _refresh(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await context.read<RequestsController>().refresh();
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
     }
-    if (snapshot.hasError) {
-      final error = snapshot.error;
-      return [
-        MessageView(
-          title: "Couldn't load your requests",
-          message: error is ApiException
-              ? error.message
-              : 'Something went wrong. Please try again.',
-          actionLabel: 'Try again',
-          onAction: _reload,
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<RequestsController>();
+    return Scaffold(
+      appBar: const VwAppBar(),
+      body: RefreshIndicator(
+        onRefresh: () => _refresh(context),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: VwSpacing.page,
+          children: [
+            const PageHeader(
+              title: 'Waste requests',
+              subtitle:
+                  'Enter the quantity you need. Supply from multiple '
+                  'sellers is combined to meet your target.',
+            ),
+            const SizedBox(height: VwSpacing.gap),
+            FilledButton(
+              onPressed: () => _openCreate(context),
+              child: const Text('Create request'),
+            ),
+            const SizedBox(height: 24),
+            RequestFilterForm(
+              initial: controller.filters,
+              categories: controller.categories,
+              onApply: controller.applyFilters,
+              onQueryChanged: controller.search,
+            ),
+            const SizedBox(height: 24),
+            ..._results(context, controller),
+          ],
         ),
-      ];
-    }
-    final requests = snapshot.data ?? const <WasteRequest>[];
-    final count = requests.length;
-    return [
-      Text(
-        count == 1 ? '1 request' : '$count requests',
-        style: TextStyle(fontSize: 13, height: 17 / 13, color: muted),
       ),
-      if (requests.isEmpty)
-        const MessageView(
-          title: 'No matching requests',
-          message:
-              'Try different filters, or create a request to find matching '
-              'seller supply.',
-        )
-      else
-        for (final request in requests) RequestRow(request: request),
-    ];
+    );
+  }
+
+  List<Widget> _results(BuildContext context, RequestsController controller) {
+    switch (controller.status) {
+      case LoadStatus.loading:
+        return const [
+          Padding(padding: EdgeInsets.only(top: 24), child: LoadingView()),
+        ];
+      case LoadStatus.failure:
+        return [
+          MessageView(
+            title: "Couldn't load your requests",
+            message: controller.error,
+            actionLabel: 'Try again',
+            onAction: controller.load,
+          ),
+        ];
+      case LoadStatus.ready:
+        final requests = controller.visibleRequests;
+        final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+        return [
+          Text(
+            requests.length == 1 ? '1 request' : '${requests.length} requests',
+            style: TextStyle(fontSize: 13, height: 17 / 13, color: muted),
+          ),
+          if (requests.isEmpty)
+            const MessageView(
+              title: 'No matching requests',
+              message:
+                  'Try different filters, or create a request to find '
+                  'matching seller supply.',
+            )
+          else
+            for (final request in requests)
+              RequestRow(
+                key: ValueKey(request.id),
+                request: request,
+                onTap: () => _openDetail(context, request),
+              ),
+        ];
+    }
   }
 }

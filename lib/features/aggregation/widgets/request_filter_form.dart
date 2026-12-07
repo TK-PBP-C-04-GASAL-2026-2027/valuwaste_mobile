@@ -1,10 +1,3 @@
-// =============================================================================
-// request_filter_form.dart - filter Search / Status / Material / Supply
-//
-// Figma lama D13 (dan pola filter HP M06): label Medium 14 di atas field,
-// field kertas bergaris tinggi 40. Status + Material sebaris, lalu tombol
-// "Apply filters" (utama) dan "Reset" (netral) berdampingan, jarak 12.
-// =============================================================================
 import 'package:flutter/material.dart';
 
 import '../data/request_filters.dart';
@@ -16,11 +9,14 @@ class RequestFilterForm extends StatefulWidget {
     required this.initial,
     required this.categories,
     required this.onApply,
+    this.onQueryChanged,
   });
 
   final RequestFilters initial;
   final List<WasteCategory> categories;
   final ValueChanged<RequestFilters> onApply;
+
+  final ValueChanged<String>? onQueryChanged;
 
   @override
   State<RequestFilterForm> createState() => _RequestFilterFormState();
@@ -34,8 +30,7 @@ class _RequestFilterFormState extends State<RequestFilterForm> {
   late int? _categoryId = widget.initial.categoryId;
   late SupplyFilter? _supply = widget.initial.supply;
 
-  // Dropdown hanya membaca initialValue sekali; angka ini diganti saat Reset
-  // supaya dropdown dibuat ulang dan kembali ke pilihan "All".
+  // Diganti saat Reset supaya dropdown kembali ke "All".
   int _generation = 0;
 
   @override
@@ -70,7 +65,6 @@ class _RequestFilterFormState extends State<RequestFilterForm> {
 
   @override
   Widget build(BuildContext context) {
-    // Cek: kategori terpilih sudah tidak ada di daftar -> kembali ke "All".
     final categoryIds = widget.categories.map((c) => c.id).toSet();
     final categoryValue = categoryIds.contains(_categoryId)
         ? _categoryId
@@ -84,6 +78,7 @@ class _RequestFilterFormState extends State<RequestFilterForm> {
           child: TextField(
             controller: _query,
             textInputAction: TextInputAction.search,
+            onChanged: widget.onQueryChanged,
             onSubmitted: (_) => _apply(),
             decoration: const InputDecoration(
               hintText: 'Request title or material',
@@ -188,7 +183,6 @@ class _RequestFilterFormState extends State<RequestFilterForm> {
   }
 }
 
-/// Label Medium 14 di atas field, jarak 8 (pola filter HP M06).
 class _Field extends StatelessWidget {
   const _Field({required this.label, required this.child});
 
@@ -208,8 +202,7 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// Ikon "Chevron down" dari Figma: garis 8 x 4, tebal 1,6, warna #132B20,
-/// di tengah kotak 16.
+/// Ikon panah dropdown dari Figma.
 class _Chevron extends StatelessWidget {
   const _Chevron();
 
