@@ -1,11 +1,3 @@
-// =============================================================================
-// waste_request.dart - data satu kebutuhan limbah (Modul 4)
-//
-// Bentuk JSON mengikuti WasteRequestSerializer di repo web
-// (aggregation/api/serializers.py). Angka kg dan rupiah dikirim sebagai
-// string, misalnya "30.00", lalu diubah ke double di sini.
-// =============================================================================
-
 class WasteRequest {
   const WasteRequest({
     required this.id,
@@ -24,13 +16,11 @@ class WasteRequest {
     required this.createdAt,
   });
 
-  // Nilai status dari server (WasteRequest.Status di models.py).
   static const String statusOpen = 'OPEN';
   static const String statusBundled = 'BUNDLED';
   static const String statusCheckedOut = 'CHECKED_OUT';
   static const String statusCancelled = 'CANCELLED';
 
-  /// Pilihan filter Status, sama dengan label di web.
   static const Map<String, String> statusLabels = {
     statusOpen: 'Open',
     statusBundled: 'Ready for checkout',
@@ -61,40 +51,77 @@ class WasteRequest {
       title: json['title'] as String? ?? '',
       categoryId: json['category'] as int,
       categoryName: json['category_name'] as String? ?? '',
-      targetKg: _decimal(json['target_quantity_kg']),
+      targetKg: parseDecimal(json['target_quantity_kg']),
       maxPricePerKg: json['max_price_per_kg'] == null
           ? null
-          : _decimal(json['max_price_per_kg']),
+          : parseDecimal(json['max_price_per_kg']),
       notes: json['notes'] as String? ?? '',
       status: status,
       statusLabel: label.isNotEmpty ? label : (statusLabels[status] ?? status),
-      fulfilledKg: _decimal(json['fulfilled_kg']),
+      fulfilledKg: parseDecimal(json['fulfilled_kg']),
       fulfillmentPercent: json['fulfillment_percent'] as int? ?? 0,
       sellerCount: json['seller_count'] as int? ?? 0,
-      totalCost: _decimal(json['total_cost']),
+      totalCost: parseDecimal(json['total_cost']),
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '')
           ?.toLocal(),
     );
   }
 
-  /// Judul yang ditampilkan: judul buyer, atau nama material kalau kosong
-  /// (sama dengan web: `r.title|default:r.category`).
+  /// Dipakai untuk optimistic UI.
+  WasteRequest copyWith({
+    String? status,
+    double? fulfilledKg,
+    int? fulfillmentPercent,
+    int? sellerCount,
+    double? totalCost,
+  }) {
+    final newStatus = status ?? this.status;
+    return WasteRequest(
+      id: id,
+      title: title,
+      categoryId: categoryId,
+      categoryName: categoryName,
+      targetKg: targetKg,
+      maxPricePerKg: maxPricePerKg,
+      notes: notes,
+      status: newStatus,
+      statusLabel: status == null
+          ? statusLabel
+          : (statusLabels[newStatus] ?? newStatus),
+      fulfilledKg: fulfilledKg ?? this.fulfilledKg,
+      fulfillmentPercent: fulfillmentPercent ?? this.fulfillmentPercent,
+      sellerCount: sellerCount ?? this.sellerCount,
+      totalCost: totalCost ?? this.totalCost,
+      createdAt: createdAt,
+    );
+  }
+
+  /// Nama kategori dipakai kalau judul kosong.
   String get displayTitle => title.isNotEmpty ? title : categoryName;
 
   bool get isClosed => status == statusCheckedOut || status == statusCancelled;
 
-  /// Persentase untuk progress bar, dibatasi 0..1.
+  bool get canEdit => status == statusOpen || status == statusBundled;
+
   double get progress => (fulfillmentPercent / 100).clamp(0.0, 1.0).toDouble();
 }
 
-/// "30.00" atau 30 -> 30.0. Nilai kosong/tidak valid -> 0.
-double _decimal(Object? value) {
+/// Angka dari JSON (string atau number) ke double.
+double parseDecimal(Object? value) {
   if (value is num) return value.toDouble();
   if (value is String) return double.tryParse(value) ?? 0;
   return 0;
 }
 
-/// 100.0 -> "100", 12.5 -> "12.5", 12.25 -> "12.25".
+/// Angka dari form. Koma boleh dipakai, maksimal 2 desimal.
+double? parseAmountInput(String text) {
+  final value = text.trim().replaceAll(',', '.');
+  if (!RegExp(r'^\d{1,10}(\.\d{1,2})?$').hasMatch(value)) return null;
+  return double.tryParse(value);
+}
+
+String amountForApi(double value) => value.toStringAsFixed(2);
+
 String formatKg(double kg) {
   if (kg == kg.roundToDouble()) return kg.toStringAsFixed(0);
   return kg
@@ -103,7 +130,6 @@ String formatKg(double kg) {
       .replaceFirst(RegExp(r'\.$'), '');
 }
 
-/// 323000.0 -> "Rp 323.000" (pemisah ribuan titik, tanpa desimal).
 String formatRupiah(double amount) {
   final digits = amount.round().abs().toString();
   final buffer = StringBuffer();
@@ -130,7 +156,6 @@ const List<String> _months = [
   'Dec',
 ];
 
-/// Tanggal seperti di web ("j M Y"): 30 Oct 2026. Null -> "-".
 String formatDate(DateTime? date) {
   if (date == null) return '-';
   return '${date.day} ${_months[date.month - 1]} ${date.year}';
