@@ -266,7 +266,7 @@ assets/fonts/              DM Sans (SIL Open Font License, lihat OFL.txt)
 
 - **Aplikasi web dan API (PWS):** http://enrico-oscar-valuwaste.pws.cs.ui.ac.id/
 - **Desain UI/UX web (Figma):** https://www.figma.com/design/MNTMRkR9XEjzxLZCYFUa9c/ValuWaste?node-id=0-1
-- **APK:** menyusul
+- **APK:** https://github.com/TK-PBP-C-04-GASAL-2026-2027/valuwaste_mobile/releases/latest
 
 ## Deklarasi Penggunaan AI
 
