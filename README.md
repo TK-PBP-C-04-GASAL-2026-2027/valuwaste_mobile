@@ -186,8 +186,20 @@ Butuh login (buyer, seller, atau admin). Buyer melihat pesanannya, seller meliha
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| GET | `orders/[?q=<teks>&status=<STATUS>]` | Daftar pesanan |
-| GET | `orders/<code>/` | Detail pesanan dan riwayat pelacakan |
+| GET | `orders/[?q=<teks>&status=<STATUS>&periode=<periode>]` | Daftar pesanan |
+| GET | `orders/<code>/` | Detail pesanan, langkah pelacakan, dan riwayat |
+| DELETE | `orders/<code>/` | Buyer membatalkan pesanan yang belum dikonfirmasi seller |
+| POST | `orders/<code>/receive/` | Buyer mengonfirmasi barang diterima |
+| POST | `orders/<code>/pay/` | Simulasi pembayaran (tanpa transfer uang) |
+| POST | `orders/<code>/items/<id>/advance/` | Seller memajukan bagiannya: konfirmasi, siap diambil, dikirim |
+| POST | `orders/<code>/items/<id>/reject/` | Seller menolak bagiannya yang belum dikonfirmasi |
+| GET | `checkout/bundles/` | Bundle Modul 4 milik buyer yang siap checkout |
+| POST | `checkout/bundles/<id>/` | Checkout bundle menjadi pesanan |
+| GET | `dashboard/[?periode=<periode>]` | Statistik dashboard sesuai role dan notifikasi |
+| DELETE | `dashboard/notifications/` | Bersihkan notifikasi dashboard |
+| GET | `report/[?q=<teks>&status=<STATUS>]` | Tabel laporan riwayat transaksi |
+
+Nilai parameter query `periode` (dipakai pada `orders/` dan `dashboard/`, default `semua`):  `bulan-ini`, `30-hari`, `3-bulan`, `tahun-ini`, `semua`.
 
 ### Modul 1 · Autentikasi dan profil (`/auth/`)
 

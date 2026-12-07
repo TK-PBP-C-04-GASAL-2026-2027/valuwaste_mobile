@@ -1,157 +1,167 @@
-// =============================================================================
-// orders_page.dart - halaman Transactions (Modul 5)
-//
-// Menu "Transactions" di app_shell.dart membuka halaman ini. Nama class
-// OrdersPage jangan diganti (dipakai app_shell.dart).
-//
-// Data: GET /api/v1/transactions/orders/?q=&status=. Tarik ke bawah untuk
-// memuat ulang.
-// =============================================================================
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/network/api_client.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/vw_app_bar.dart';
-import '../data/purchase_order.dart';
+import '../data/order_detail.dart';
 import '../data/transactions_api.dart';
+import '../state/dashboard_controller.dart';
+import '../state/orders_controller.dart';
+import '../widgets/dashboard_panel.dart';
+import '../widgets/order_filter_bar.dart';
 import '../widgets/order_row.dart';
+import 'checkout_page.dart';
+import 'order_detail_page.dart';
+import 'report_page.dart';
 
-class OrdersPage extends StatefulWidget {
-  const OrdersPage({super.key});
+/// Halaman menu Transactions. Nama class dipakai app_shell.dart.
+class OrdersPage extends StatelessWidget {
+  const OrdersPage({super.key, this.api});
+
+  /// Diisi API palsu saat test.
+  final TransactionsApi? api;
 
   @override
-  State<OrdersPage> createState() => _OrdersPageState();
+  Widget build(BuildContext context) {
+    return Provider<TransactionsApi>(
+      create: (context) =>
+          api ?? TransactionsApi(context.read<CookieRequest>()),
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<OrdersController>(
+            create: (context) =>
+                OrdersController(context.read<TransactionsApi>())..load(),
+          ),
+          ChangeNotifierProvider<DashboardController>(
+            create: (context) =>
+                DashboardController(context.read<TransactionsApi>())..load(),
+          ),
+        ],
+        child: const _OrdersView(),
+      ),
+    );
+  }
 }
 
-class _OrdersPageState extends State<OrdersPage> {
-  late final TransactionsApi _api = TransactionsApi(
-    context.read<CookieRequest>(),
-  );
-  final TextEditingController _search = TextEditingController();
-  String? _status;
-  int _resetCount = 0;
-  late Future<List<PurchaseOrder>> _future;
+class _OrdersView extends StatelessWidget {
+  const _OrdersView();
 
-  @override
-  void initState() {
-    super.initState();
-    _future = _load();
+  Future<void> _openDetail(BuildContext context, String code) async {
+    final orders = context.read<OrdersController>();
+    final dashboard = context.read<DashboardController>();
+    final api = context.read<TransactionsApi>();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            OrderDetailPage(api: api, code: code, onChanged: orders.upsert),
+      ),
+    );
+    // Angka dashboard ikut berubah setelah ada aksi di detail.
+    dashboard.load();
   }
 
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
+  Future<void> _openCheckout(BuildContext context) async {
+    final orders = context.read<OrdersController>();
+    final api = context.read<TransactionsApi>();
+    final created = await Navigator.of(context).push<OrderDetail>(
+      MaterialPageRoute(builder: (_) => CheckoutPage(api: api)),
+    );
+    if (created == null || !context.mounted) return;
+    orders.upsert(created.order);
+    await _openDetail(context, created.order.code);
   }
 
-  Future<List<PurchaseOrder>> _load() =>
-      _api.fetchOrders(query: _search.text, status: _status);
+  void _openReport(BuildContext context) {
+    final orders = context.read<OrdersController>();
+    final api = context.read<TransactionsApi>();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            ReportPage(api: api, query: orders.query, status: orders.status),
+      ),
+    );
+  }
 
-  Future<void> _reload() async {
-    final future = _load();
-    setState(() => _future = future);
-    try {
-      await future;
-    } catch (_) {
-      // Error sudah ditampilkan oleh FutureBuilder.
+  Future<void> _refresh(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final dashboard = context.read<DashboardController>();
+    final error = await context.read<OrdersController>().refresh();
+    await dashboard.load();
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
     }
-  }
-
-  void _reset() {
-    _search.clear();
-    _status = null;
-    _resetCount++; // supaya dropdown Status kembali ke "All statuses"
-    _reload();
   }
 
   @override
   Widget build(BuildContext context) {
+    final orders = context.watch<OrdersController>();
+    final summary = context.watch<DashboardController>().summary;
     return Scaffold(
       appBar: const VwAppBar(),
       body: RefreshIndicator(
-        onRefresh: _reload,
-        child: FutureBuilder<List<PurchaseOrder>>(
-          future: _future,
-          builder: (context, snapshot) {
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: VwSpacing.page,
+        onRefresh: () => _refresh(context),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: VwSpacing.page,
+          children: [
+            const PageHeader(
+              title: 'Transactions',
+              subtitle: 'Track every order from checkout to payment.',
+            ),
+            const SizedBox(height: VwSpacing.gap),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
               children: [
-                const PageHeader(title: 'Transactions'),
-                const SizedBox(height: 24),
-                ..._filters(),
-                const SizedBox(height: 24),
-                ..._results(snapshot),
+                if (summary != null && summary.isBuyer)
+                  FilledButton(
+                    onPressed: () => _openCheckout(context),
+                    child: const Text('Check out a bundle'),
+                  ),
+                OutlinedButton(
+                  onPressed: () => _openReport(context),
+                  child: const Text('Generate report'),
+                ),
               ],
-            );
-          },
+            ),
+            const SizedBox(height: 24),
+            const DashboardPanel(),
+            const SizedBox(height: 24),
+            Text('Orders', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            OrderFilterBar(
+              status: orders.status,
+              onQueryChanged: orders.search,
+              onStatusChanged: orders.setStatus,
+              onReset: orders.reset,
+            ),
+            const SizedBox(height: 24),
+            ..._results(context, orders),
+          ],
         ),
       ),
     );
   }
 
-  List<Widget> _filters() {
-    return [
-      LabeledField(
-        label: 'Search',
-        child: TextField(
-          controller: _search,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => _reload(),
-          decoration: const InputDecoration(
-            hintText: 'Order number or material',
-          ),
-        ),
-      ),
-      const SizedBox(height: 16),
-      LabeledField(
-        label: 'Status',
-        child: DropdownButtonFormField<String?>(
-          key: ValueKey(_resetCount),
-          initialValue: _status,
-          isExpanded: true,
-          items: [
-            const DropdownMenuItem(value: null, child: Text('All statuses')),
-            for (final entry in PurchaseOrder.statusLabels.entries)
-              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-          ],
-          onChanged: (value) => _status = value,
-        ),
-      ),
-      const SizedBox(height: 16),
-      Row(
-        children: [
-          FilledButton(onPressed: _reload, child: const Text('Apply')),
-          const SizedBox(width: 12),
-          OutlinedButton(onPressed: _reset, child: const Text('Reset')),
-        ],
-      ),
-    ];
-  }
-
-  List<Widget> _results(AsyncSnapshot<List<PurchaseOrder>> snapshot) {
-    if (snapshot.connectionState != ConnectionState.done) {
+  List<Widget> _results(BuildContext context, OrdersController controller) {
+    if (controller.state == LoadState.loading) {
       return const [
         Padding(padding: EdgeInsets.only(top: 24), child: LoadingView()),
       ];
     }
-    if (snapshot.hasError) {
-      final error = snapshot.error;
+    if (controller.state == LoadState.failure) {
       return [
         MessageView(
           title: "Couldn't load your orders",
-          message: error is ApiException
-              ? error.message
-              : 'Something went wrong. Please try again.',
+          message: controller.error,
           actionLabel: 'Try again',
-          onAction: _reload,
+          onAction: controller.load,
         ),
       ];
     }
-    final orders = snapshot.data ?? const <PurchaseOrder>[];
+    final orders = controller.orders;
     if (orders.isEmpty) {
       return const [
         MessageView(
@@ -167,7 +177,12 @@ class _OrdersPageState extends State<OrdersPage> {
         style: TextStyle(fontSize: 13, height: 17 / 13, color: muted),
       ),
       for (var i = 0; i < orders.length; i++)
-        OrderRow(order: orders[i], showDivider: i < orders.length - 1),
+        OrderRow(
+          order: orders[i],
+          showDivider: i < orders.length - 1,
+          onTap: () => _openDetail(context, orders[i].code),
+        ),
     ];
   }
 }
+
