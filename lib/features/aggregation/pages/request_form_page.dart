@@ -393,26 +393,42 @@ class _PreviewCard extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final preview = controller.preview;
 
-    final Widget content = switch (controller.status) {
-      PreviewStatus.idle => Text(
-        'Choose a material and quantity to see the supply available now.',
-        style: muted,
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Available supply now', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 12),
+            _content(controller, muted),
+          ],
+        ),
       ),
-      PreviewStatus.loading => Column(
+    );
+  }
+
+  Widget _content(SupplyPreviewController controller, TextStyle? muted) {
+    final preview = controller.preview;
+    if (controller.status == PreviewStatus.loading) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const LinearProgressIndicator(),
           const SizedBox(height: 8),
           Text('Checking seller supply...', style: muted),
         ],
-      ),
-      PreviewStatus.failure => Text(
+      );
+    }
+    if (controller.status == PreviewStatus.failure) {
+      return Text(
         controller.error ?? "Couldn't check supply right now.",
         style: muted,
-      ),
-      PreviewStatus.ready when preview != null => Column(
+      );
+    }
+    if (controller.status == PreviewStatus.ready && preview != null) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FulfilmentBar(
@@ -423,22 +439,11 @@ class _PreviewCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(_summary(preview), style: muted),
         ],
-      ),
-      PreviewStatus.ready => const SizedBox.shrink(),
-    };
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Available supply now', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 12),
-            content,
-          ],
-        ),
-      ),
+      );
+    }
+    return Text(
+      'Choose a material and quantity to see the supply available now.',
+      style: muted,
     );
   }
 }
