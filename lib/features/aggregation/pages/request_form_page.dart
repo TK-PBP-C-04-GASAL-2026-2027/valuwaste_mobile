@@ -16,6 +16,8 @@ class RequestFormPage extends StatelessWidget {
     required this.api,
     this.categories = const [],
     this.initial,
+    this.initialCategoryId,
+    this.initialTargetKg,
   });
 
   final AggregationApi api;
@@ -23,12 +25,20 @@ class RequestFormPage extends StatelessWidget {
 
   /// Null saat membuat request baru.
   final WasteRequest? initial;
+  final int? initialCategoryId;
+  final double? initialTargetKg;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<SupplyPreviewController>(
       create: (_) => SupplyPreviewController(api),
-      child: _RequestForm(api: api, categories: categories, initial: initial),
+      child: _RequestForm(
+        api: api,
+        categories: categories,
+        initial: initial,
+        initialCategoryId: initialCategoryId,
+        initialTargetKg: initialTargetKg,
+      ),
     );
   }
 }
@@ -38,11 +48,15 @@ class _RequestForm extends StatefulWidget {
     required this.api,
     required this.categories,
     required this.initial,
+    this.initialCategoryId,
+    this.initialTargetKg,
   });
 
   final AggregationApi api;
   final List<WasteCategory> categories;
   final WasteRequest? initial;
+  final int? initialCategoryId;
+  final double? initialTargetKg;
 
   @override
   State<_RequestForm> createState() => _RequestFormState();
@@ -77,14 +91,18 @@ class _RequestFormState extends State<_RequestForm> {
     final initial = widget.initial;
     _title = TextEditingController(text: initial?.title ?? '');
     _target = TextEditingController(
-      text: initial == null ? '' : formatKg(initial.targetKg),
+      text: initial != null
+          ? formatKg(initial.targetKg)
+          : (widget.initialTargetKg != null
+              ? formatKg(widget.initialTargetKg!)
+              : ''),
     );
     final maxPrice = initial?.maxPricePerKg;
     _maxPrice = TextEditingController(
       text: maxPrice == null ? '' : formatKg(maxPrice),
     );
     _notes = TextEditingController(text: initial?.notes ?? '');
-    _categoryId = initial?.categoryId;
+    _categoryId = initial?.categoryId ?? widget.initialCategoryId;
     if (!_isEdit && _categories.isEmpty) _loadCategories();
   }
 
