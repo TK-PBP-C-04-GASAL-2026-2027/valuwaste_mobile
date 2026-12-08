@@ -90,7 +90,7 @@ Perbedaan utama ValuWaste ada pada mekanisme penggabungan pasokan dari penjual y
 
 | Modul | Penanggung jawab | Branch | Folder Flutter | API Django |
 |---|---|---|---|---|
-| 1. Autentikasi, RBAC & User Profile | Jeudi Augusto Asadullah | `modul_1_jeudi` | `lib/features/auth/` | Form Django di /auth/ |
+| 1. Autentikasi, RBAC & User Profile | Jeudi Augusto Asadullah | `modul_1_jeudi` | `lib/features/auth/` | DRF untuk login, logout, dan baca profil. Form Django untuk alur akun lainnya |
 | 2. Waste Inventory & Listing | Pearlita Anindya Prameswari | `modul_2_pearl` | `lib/features/listings/` | menyusul |
 | 3. Discovery & Category-First Search | Rania Aqila | `modul_3_nia` | `lib/features/discovery/` | menyusul |
 | 4. Waste Request & Supply Aggregation | Muhammad Faza Aqila | `modul_4_faza` | `lib/features/aggregation/` | `/api/v1/aggregation/` |
@@ -100,7 +100,7 @@ Kode bersama (tema, navigasi, koneksi API) ada di `lib/core/`.
 
 ### Modul 1 pada Checkpoint 1
 
-Buka **Profile** untuk masuk atau mendaftar sebagai seller atau company buyer. Flutter merender formulir akun dari Django, mengirim token CSRF, dan menggunakan sesi yang sama dengan API inventory. Profil, foto, kata sandi, status verifikasi, dan pengelolaan akun admin tersimpan di server.
+Buka **Profile** untuk masuk atau mendaftar sebagai seller atau company buyer. Flutter menggunakan POST `/auth/api/login/`, GET `/auth/api/profile/`, dan POST `/auth/api/logout/`. Flutter merender formulir akun dari Django, mengirim token CSRF, dan menggunakan sesi yang sama dengan API inventory. Profil, foto, kata sandi, status verifikasi, dan pengelolaan akun admin tersimpan di server.
 
 Untuk menguji bersama Modul 2 di Chrome, jalankan backend lokal dengan konfigurasi CORS tim pada port 8000, lalu jalankan:
 

@@ -21,6 +21,10 @@ void main() {
     DemoAccount? role;
     final server = MockClient((request) async {
       final path = request.url.path;
+      if (path == '/auth/api/profile/') {
+        expect(request.headers['cookie'], contains('sessionid=sample'));
+        return http.Response('{"role_label":"Individual Seller"}', 200);
+      }
       if (path == '/auth/profile/' &&
           request.headers['cookie']?.contains('sessionid=sample') == true) {
         return http.Response(
@@ -28,27 +32,21 @@ void main() {
           200,
         );
       }
-      if (path == '/auth/login/' && request.method == 'POST') {
+      if (path == '/auth/api/login/' && request.method == 'POST') {
         expect(request.body, contains('seller-test'));
-        expect(request.body, contains('csrfmiddlewaretoken'));
+        expect(request.headers['X-CSRFToken'], 'token');
         expect(request.headers['cookie'], contains('csrftoken=token'));
         return http.Response(
-          '',
-          302,
-          headers: {
-            'location': '/auth/profile/',
-            'set-cookie': 'sessionid=sample; HttpOnly; Path=/',
-          },
+          '{"role":"seller"}',
+          200,
+          headers: {'set-cookie': 'sessionid=sample; HttpOnly; Path=/'},
         );
       }
-      if (path == '/auth/logout/') {
+      if (path == '/auth/api/logout/') {
         return http.Response(
           '',
-          302,
-          headers: {
-            'location': '/auth/',
-            'set-cookie': 'sessionid=""; Max-Age=0; Path=/',
-          },
+          204,
+          headers: {'set-cookie': 'sessionid=""; Max-Age=0; Path=/'},
         );
       }
       if (path == '/auth/') return http.Response('<main></main>', 200);
