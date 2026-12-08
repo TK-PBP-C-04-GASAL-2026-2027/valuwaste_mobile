@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
+
 import '../../../core/theme/vw_colors.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/vw_app_bar.dart';
+import '../data/discovery_api.dart';
 import '../models/market_item.dart';
 import '../models/saved_store.dart';
 import '../widgets/listing_card.dart';
@@ -10,22 +15,43 @@ import 'listing_detail_page.dart';
 import 'search_listings_page.dart';
 
 class SavedItemsPage extends StatefulWidget {
-  final List<MarketItem> allMarkets;
+  final List<MarketItem> categories;
+  final DiscoveryApi? api;
 
-  const SavedItemsPage({super.key, required this.allMarkets});
+  const SavedItemsPage({
+    super.key,
+    this.categories = const [],
+    this.api,
+  });
 
   @override
   State<SavedItemsPage> createState() => _SavedItemsPageState();
 }
 
 class _SavedItemsPageState extends State<SavedItemsPage> {
+  late final DiscoveryApi _api =
+      widget.api ?? DiscoveryApi(context.read<CookieRequest>());
   final Map<int, TextEditingController> _noteControllers = {};
 
+  @override
+  void initState() {
+    super.initState();
+    SavedStore.instance.attachApi(_api);
+    if (SavedStore.instance.isBuyerLoggedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && SavedStore.instance.isBuyerLoggedIn) {
+          SavedStore.instance.loadSavedData();
+        }
+      });
+    }
+  }
+
   TextEditingController _controllerFor(BookmarkedListing bookmark) {
-    return _noteControllers.putIfAbsent(
-      bookmark.listing.id,
-      () => TextEditingController(text: bookmark.note),
-    );
+    final existing = _noteControllers[bookmark.listing.id];
+    if (existing != null) return existing;
+    final created = TextEditingController(text: bookmark.note);
+    _noteControllers[bookmark.listing.id] = created;
+    return created;
   }
 
   @override
@@ -65,7 +91,15 @@ class _SavedItemsPageState extends State<SavedItemsPage> {
     controller.dispose();
 
     if (updated != null && updated.isNotEmpty) {
-      SavedStore.instance.renameSavedSearch(alert.id, updated);
+      try {
+        await SavedStore.instance.renameSavedSearch(alert.id, updated);
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$e')),
+          );
+        }
+      }
     }
   }
 
@@ -79,212 +113,276 @@ class _SavedItemsPageState extends State<SavedItemsPage> {
       body: ListenableBuilder(
         listenable: SavedStore.instance,
         builder: (context, _) {
+          if (!SavedStore.instance.isBuyerLoggedIn) {
+            return ListView(
+              padding: VwSpacing.page,
+              children: [
+                MessageView(
+                  title: 'Company Buyer Access Required',
+                  message:
+                      'Saved items and saved search alerts are only available for Company Buyer accounts.',
+                  actionLabel: 'Back to Markets',
+                  onAction: () => Navigator.of(context).popUntil(
+                    (route) => route.isFirst,
+                  ),
+                ),
+              ],
+            );
+          }
+
           final bookmarks = SavedStore.instance.bookmarks;
           final alerts = SavedStore.instance.savedSearches;
+          final loading = SavedStore.instance.loading;
+          final error = SavedStore.instance.error;
 
-          return ListView(
-            padding: VwSpacing.page,
-            children: [
-              // Sub-navigation tabs
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+          return RefreshIndicator(
+            onRefresh: () => SavedStore.instance.loadSavedData(),
+            child: ListView(
+              padding: VwSpacing.page,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).popUntil(
+                          (route) => route.isFirst,
+                        ),
+                        child: Text(
+                          'Browse materials',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: vw.ink2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) => SearchListingsPage(
+                                categories: widget.categories,
+                                api: _api,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          'Search listings',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: vw.ink2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: vw.lime,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'Saved items & searches',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: vw.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Divider(color: vw.line, height: 1),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextButton(
+                    const Expanded(
+                      child: PageHeader(
+                        title: 'Saved',
+                        subtitle:
+                            'Keep track of materials and sellers you want to monitor, compare, or buy later.',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    OutlinedButton(
                       onPressed: () => Navigator.of(context).popUntil(
                         (route) => route.isFirst,
                       ),
-                      child: Text(
-                        'Browse materials',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: vw.ink2,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: vw.paper,
+                        side: BorderSide(color: vw.line),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => SearchListingsPage(
-                              allMarkets: widget.allMarkets,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        'Search listings',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: vw.ink2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: vw.lime,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'Saved items & searches',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: vw.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: const Text('Browse Markets'),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              Divider(color: vw.line, height: 1),
-              const SizedBox(height: 16),
-
-              // Header + Browse Markets button
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Expanded(
-                    child: PageHeader(
-                      title: 'Saved',
-                      subtitle:
-                          'Keep track of materials and sellers you want to monitor, compare, or buy later.',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).popUntil(
-                      (route) => route.isFirst,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: vw.paper,
-                      side: BorderSide(color: vw.line),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
+                if (loading && bookmarks.isEmpty && alerts.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 36),
+                    child: LoadingView(),
+                  )
+                else if (error != null && bookmarks.isEmpty && alerts.isEmpty)
+                  MessageView(
+                    title: 'Could not load saved items',
+                    message: error,
+                    actionLabel: 'Try again',
+                    onAction: () => SavedStore.instance.loadSavedData(),
+                  )
+                else ...[
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Bookmarked Listings',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    child: const Text('Browse Markets'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Section 1: Bookmarked Listings
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Bookmarked Listings',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    '${bookmarks.length} saved ${bookmarks.length == 1 ? 'item' : 'items'}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: vw.muted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Divider(color: vw.line, height: 1),
-
-              if (bookmarks.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(
-                    'No bookmarked listings yet. Tap the bookmark icon on any listing card to save it here.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: vw.muted,
-                    ),
-                  ),
-                )
-              else
-                for (final bookmark in bookmarks)
-                  _BookmarkRow(
-                    bookmark: bookmark,
-                    noteController: _controllerFor(bookmark),
-                    onTapListing: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ListingDetailPage(
-                            listing: bookmark.listing,
-                            allMarkets: widget.allMarkets,
-                          ),
+                      Text(
+                        '${bookmarks.length} saved ${bookmarks.length == 1 ? 'item' : 'items'}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: vw.muted,
                         ),
-                      );
-                    },
-                    onSaveNote: () {
-                      final text = _controllerFor(bookmark).text.trim();
-                      SavedStore.instance.updateBookmarkNote(
-                        bookmark.listing.id,
-                        text,
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Note saved')),
-                      );
-                    },
-                    onRemove: () {
-                      SavedStore.instance.removeBookmark(bookmark.listing.id);
-                      _noteControllers.remove(bookmark.listing.id)?.dispose();
-                    },
+                      ),
+                    ],
                   ),
-
-              const SizedBox(height: 28),
-
-              // Section 2: Saved Search Alerts
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Saved Search Alerts',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    '${alerts.length} ${alerts.length == 1 ? 'alert' : 'alerts'}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: vw.muted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Divider(color: vw.line, height: 1),
-
-              if (alerts.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(
-                    'No saved search alerts yet. Save your filters from the Search listings page.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: vw.muted,
-                    ),
-                  ),
-                )
-              else
-                for (final alert in alerts)
-                  _SavedSearchRow(
-                    alert: alert,
-                    matchCount: alert.countMatches(widget.allMarkets),
-                    onOpenSearch: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => SearchListingsPage(
-                            allMarkets: widget.allMarkets,
-                            initialAlert: alert,
-                          ),
+                  const SizedBox(height: 10),
+                  Divider(color: vw.line, height: 1),
+                  if (bookmarks.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        'No bookmarked listings yet. Tap the bookmark icon on any listing card to save it here.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: vw.muted,
                         ),
-                      );
-                    },
-                    onEdit: () => _showEditAlertDialog(alert),
-                    onDelete: () {
-                      SavedStore.instance.deleteSavedSearch(alert.id);
-                    },
+                      ),
+                    )
+                  else
+                    for (final bookmark in bookmarks)
+                      _BookmarkRow(
+                        bookmark: bookmark,
+                        noteController: _controllerFor(bookmark),
+                        onTapListing: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ListingDetailPage(
+                                listingId: bookmark.listing.id,
+                                initialListing: bookmark.listing,
+                                api: _api,
+                              ),
+                            ),
+                          );
+                        },
+                        onSaveNote: () async {
+                          final text = _controllerFor(bookmark).text.trim();
+                          try {
+                            await SavedStore.instance.updateBookmarkNote(
+                              bookmark.listing.id,
+                              text,
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Note saved')),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('$e')),
+                              );
+                            }
+                          }
+                        },
+                        onRemove: () async {
+                          try {
+                            await SavedStore.instance.removeBookmark(
+                              bookmark.listing.id,
+                            );
+                            _noteControllers
+                                .remove(bookmark.listing.id)
+                                ?.dispose();
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('$e')),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                  const SizedBox(height: 28),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Saved Search Alerts',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '${alerts.length} ${alerts.length == 1 ? 'alert' : 'alerts'}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: vw.muted,
+                        ),
+                      ),
+                    ],
                   ),
-            ],
+                  const SizedBox(height: 10),
+                  Divider(color: vw.line, height: 1),
+                  if (alerts.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        'No saved search alerts yet. Save your filters from the Search listings page.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: vw.muted,
+                        ),
+                      ),
+                    )
+                  else
+                    for (final alert in alerts)
+                      _SavedSearchRow(
+                        alert: alert,
+                        matchCount: alert.countMatches(widget.categories),
+                        onOpenSearch: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => SearchListingsPage(
+                                categories: widget.categories,
+                                initialAlert: alert,
+                                api: _api,
+                              ),
+                            ),
+                          );
+                        },
+                        onEdit: () => _showEditAlertDialog(alert),
+                        onDelete: () async {
+                          try {
+                            await SavedStore.instance
+                                .deleteSavedSearch(alert.id);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('$e')),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                ],
+              ],
+            ),
           );
         },
       ),
@@ -333,6 +431,7 @@ class _BookmarkRow extends StatelessWidget {
                     label: '',
                     height: 36,
                     borderRadius: BorderRadius.circular(6),
+                    imageUrl: item.imageUrl,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -404,10 +503,7 @@ class _BookmarkRow extends StatelessWidget {
               const SizedBox(width: 4),
               TextButton(
                 onPressed: onRemove,
-                child: Text(
-                  'Remove',
-                  style: TextStyle(color: vw.muted),
-                ),
+                child: Text('Remove', style: TextStyle(color: vw.muted)),
               ),
             ],
           ),

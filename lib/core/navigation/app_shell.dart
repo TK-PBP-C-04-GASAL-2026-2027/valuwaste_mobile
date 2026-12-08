@@ -1,49 +1,42 @@
 // =============================================================================
 // app_shell.dart - kerangka navigasi: top bar + panel menu (desain web)
 //
-// Mengikuti Figma lama (Mobile 390): tidak ada nav bawah. Setiap halaman punya
-// top bar hijau tinta dengan tombol menu di kanan; tombol itu membuka panel
-// menu (lihat app_menu.dart).
-//
-// Label menu memakai nama dari Figma lama. Figma punya menu Buyer (Dashboard,
-// Community market, Orders, Transactions, Profile) dan Seller (Dashboard,
-// My listings, Add listing, Transactions, Profile). Selama login (Modul 1)
-// belum ada, menu memuat semua halaman modul yang sudah ada:
-//   Community market -> Modul 3   My listings  -> Modul 2
-//   Orders           -> Modul 4 (di Figma D13, Waste requests ada di Orders)
-//   Transactions     -> Modul 5   Profile      -> Modul 1
-// Setelah login ada, tampilkan menu Buyer atau Seller sesuai peran.
-//
-// Satu halaman per modul. Halaman ada di folder modulnya sendiri
-// (lib/features/<modul>/pages/), jadi pemilik modul tidak perlu mengubah file
-// ini. Halaman dibangun saat pertama dibuka lalu disimpan (posisi scroll tidak
-// hilang saat pindah halaman).
-//
-// Pola halaman modul:
-//   Scaffold(
-//     appBar: const VwAppBar(),
-//     body: ListView(padding: VwSpacing.page, children: [
-//       const PageHeader(title: 'Seller dashboard', subtitle: '...'),
-//       ...
-//     ]),
-//   )
+// Hak akses menu mengikuti layout web ValuWaste:
+//   - Guest (belum login): Community market, Profile (Sign in / Register)
+//   - Buyer:               Community market, Orders, Transactions, Profile
+//   - Seller:              Community market, My listings, Transactions, Profile
+//   - Admin:               Community market, Waste Categories, Transactions, Profile
 // =============================================================================
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 
+import '../../features/aggregation/pages/requests_page.dart';
+import '../../features/auth/data/account_client.dart';
+import '../../features/auth/data/transport_native.dart'
+    if (dart.library.js_interop) '../../features/auth/data/transport_web.dart';
+import '../../features/auth/pages/profile_page.dart';
+import '../../features/discovery/data/discovery_api.dart';
+import '../../features/discovery/models/saved_store.dart';
+import '../../features/discovery/pages/market_page.dart';
 import '../../features/listings/data/listings_api.dart';
 import '../../features/listings/pages/categories_page.dart';
-import '../../features/aggregation/pages/requests_page.dart';
-import '../../features/auth/pages/profile_page.dart';
-import '../../features/discovery/pages/market_page.dart';
 import '../../features/listings/pages/listings_page.dart';
 import '../../features/transactions/pages/orders_page.dart';
 import 'app_menu.dart';
 import 'shell_scope.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({
+    super.key,
+    this.discoveryApi,
+    this.initialRole,
+    this.hydrateSession = true,
+  });
+
+  final DiscoveryApi? discoveryApi;
+  final DemoAccount? initialRole;
+  final bool hydrateSession;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -57,8 +50,14 @@ class _ShellPage {
 }
 
 class _AppShellState extends State<AppShell> {
+  late final DiscoveryApi _discoveryApi =
+      widget.discoveryApi ?? DiscoveryApi(context.read<CookieRequest>());
+
   late final List<_ShellPage> _pages = [
-    _ShellPage(label: 'Community market', page: MarketPage()),
+    _ShellPage(
+      label: 'Community market',
+      page: MarketPage(api: _discoveryApi),
+    ),
     _ShellPage(label: 'My listings', page: ListingsPage()),
     _ShellPage(label: 'Orders', page: RequestsPage()),
     _ShellPage(label: 'Transactions', page: OrdersPage()),
@@ -70,18 +69,118 @@ class _AppShellState extends State<AppShell> {
 
   int _index = 0;
   final Set<int> _opened = {0};
-
   DemoAccount? _role;
+  int _sessionEpoch = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _role = widget.initialRole;
+    SavedStore.instance.attachApi(_discoveryApi);
+    if (widget.initialRole != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          SavedStore.instance.syncSession(
+            widget.initialRole,
+            api: _discoveryApi,
+          );
+        }
+      });
+    } else if (widget.hydrateSession) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _hydrateSession();
+      });
+    }
+  }
+
+  Future<void> _hydrateSession() async {
+    try {
+      final info = await _discoveryApi.fetchSession();
+      if (!mounted) return;
+      final nextRole = info.authenticated ? info.role : null;
+      await SavedStore.instance.syncSession(
+        nextRole,
+        api: _discoveryApi,
+        userId: info.userId,
+      );
+      if (!mounted) return;
+      if (_role != nextRole) {
+        setState(() {
+          _role = nextRole;
+          if (!_canAccessTab(_index, nextRole)) {
+            _index = 0;
+            _opened.add(0);
+          }
+        });
+      }
+    } catch (_) {
+      // Tetap sebagai guest jika server tidak terjangkau saat startup.
+    }
+  }
+
+  bool _canAccessTab(int tabIndex, DemoAccount? role) {
+    return switch (tabIndex) {
+      0 => true, // Community market (public)
+      1 => role == DemoAccount.seller || role == DemoAccount.admin,
+      2 => role == DemoAccount.buyer,
+      3 => role != null, // Transactions requires login
+      4 => true, // Profile / Sign in / Register
+      _ => false,
+    };
+  }
 
   void _resetAccountPages(DemoAccount? role) {
+    SavedStore.instance.syncSession(role, api: _discoveryApi);
     setState(() {
       _role = role;
+      _sessionEpoch++;
+      if (!_canAccessTab(_index, role)) {
+        _index = 0;
+      }
       _opened.removeWhere((index) => index != 4);
       _opened.add(_index);
     });
   }
 
+  Future<void> _signOut() async {
+    final transport = accountTransport();
+    try {
+      final client = AccountClient(context.read<CookieRequest>(), transport);
+      final profilePage = await client.load('/auth/profile/');
+      final logoutForm = profilePage.document.querySelector(
+        'form[action*="logout"]',
+      );
+      if (logoutForm != null) {
+        await client.submit(
+          profilePage,
+          logoutForm,
+          {
+            for (final input in logoutForm.querySelectorAll('input[name]'))
+              input.attributes['name']!: input.attributes['value'] ?? '',
+          },
+          const [],
+        );
+      }
+      if (!mounted) return;
+      _resetAccountPages(null);
+      setState(() {
+        _index = 0;
+        _opened.add(0);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not sign out. Please try again from Profile.'),
+        ),
+      );
+    } finally {
+      transport.close();
+    }
+  }
+
   void _select(int index) {
+    if (!_canAccessTab(index, _role)) return;
     setState(() {
       _index = index;
       _opened.add(index);
@@ -93,8 +192,7 @@ class _AppShellState extends State<AppShell> {
       context,
       items: [
         for (var i = 0; i < _pages.length; i++)
-          if (!(i == 1 && _role == DemoAccount.buyer) &&
-              !(i == 2 && _role == DemoAccount.seller))
+          if (_canAccessTab(i, _role))
             AppMenuItem(
               label: i == 1 && _role == DemoAccount.admin
                   ? 'Waste Categories'
@@ -103,8 +201,7 @@ class _AppShellState extends State<AppShell> {
               onTap: () => _select(i),
             ),
       ],
-      // Modul 1: isi aksi Sign out setelah login tersedia.
-      onSignOut: null,
+      onSignOut: _role != null ? _signOut : null,
     );
   }
 
@@ -121,11 +218,17 @@ class _AppShellState extends State<AppShell> {
               const SizedBox.shrink()
             else if (i == 1 && _role == DemoAccount.admin)
               CategoriesPage(
+                key: ValueKey('categories-$_sessionEpoch'),
                 api: ListingsApi(context.read<CookieRequest>()),
                 showMenu: true,
               )
+            else if (i == 4)
+              _pages[i].page
             else
-              _pages[i].page,
+              KeyedSubtree(
+                key: ValueKey('tab-$i-$_sessionEpoch'),
+                child: _pages[i].page,
+              ),
         ],
       ),
     );

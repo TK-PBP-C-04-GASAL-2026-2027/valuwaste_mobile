@@ -146,19 +146,31 @@ Seller aktif dapat mengelola listing sampah miliknya sendiri. Admin dapat mengel
 - Kategori yang masih digunakan oleh listing tidak dapat dihapus.
 - Endpoint kategori hanya dapat diubah oleh admin, sedangkan GET kategori dapat diakses oleh pengguna aktif yang sudah login.
 
-### Modul 3 · Waste Discovery & Category-First Search (`/market/api/`)
+### Modul 3 · Waste Discovery & Category-First Search (`/api/v1/market/`)
 
-Semua pengguna (termasuk publik/belum login) dapat menjelajahi pasar material berdasarkan kategori maupun mencari listing sampah aktif dengan filter dan pengurutan[cite: 14, 17].
+Semua pengguna (termasuk publik/belum login) dapat menjelajahi pasar material berdasarkan kategori, mencari listing sampah aktif, dan melihat profil seller. Fitur bookmark dan saved search khusus untuk Company Buyer yang aktif (sama dengan hak akses di web).
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| GET | `markets/` | Daftar pasar per kategori material beserta ringkasan total stok, jumlah seller aktif, dan harga terendah per kg[cite: 1, 14] |
-| GET | `search/[?q=<teks>&category=<id>&location=<lokasi>&sort=<urutan>]` | Pencarian dan filter daftar listing sampah aktif beserta info kategori dan seller[cite: 14, 17] |
+| GET | `session/` | Status login dan role aktif (`BUYER`, `SELLER`, `ADMIN`, atau `null`) |
+| GET | `markets/[?q=<teks>&location=<provinsi>&sort_price=&sort_stock=]` | Daftar pasar per kategori material beserta stok, jumlah seller, dan harga |
+| GET | `markets/<id>/[?location=<provinsi>&qty=<kg>]` | Detail pasar kategori: statistik, price tiers, estimasi biaya, dan fair-rotated listings |
+| GET | `listings/[?q=&category=&location=&min_price=&max_price=&min_stock=&max_stock=&sort_price=&sort_stock=]` | Pencarian multi-kriteria dan filter daftar listing aktif |
+| GET | `listings/<id>/` | Detail listing, status kepemilikan, listing lain dari seller, dan listing serupa |
+| GET | `sellers/<seller_id>/` | Profil publik seller beserta daftar inventaris aktif |
+| GET | `bookmarks/` | Daftar bookmark milik buyer yang login |
+| POST | `bookmarks/toggle/` | Tambah atau hapus bookmark untuk `listing_id` tertentu (khusus Buyer) |
+| PATCH | `bookmarks/<id>/` | Ubah catatan (`note`, maks 200 karakter) pada bookmark (khusus Buyer pemilik) |
+| DELETE | `bookmarks/<id>/` | Hapus bookmark (khusus Buyer pemilik) |
+| GET | `saved-searches/` | Daftar pencarian tersimpan milik buyer beserta jumlah hasil cocok |
+| POST | `saved-searches/` | Simpan filter pencarian baru (maks 20 per buyer) |
+| PATCH | `saved-searches/<id>/` | Ubah nama/filter pencarian tersimpan (khusus Buyer pemilik) |
+| DELETE | `saved-searches/<id>/` | Hapus pencarian tersimpan (khusus Buyer pemilik) |
 
 **Ketentuan:**
-- Endpoint dapat diakses secara publik (`GET`) tanpa wajib login untuk melihat katalog kategori dan hasil pencarian listing[cite: 17].
-- Respons `search/` mengembalikan objek berformat `{"count": <int>, "results": [...]}` dengan detail setiap listing (`id`, `title`, `category`, `quantity_kg`, `price_per_kg`, `location`, `description`, `image_url`, dan `seller`)[cite: 17].
-- Daftar kategori dan listing dapat difilter berdasarkan kata kunci pencarian maupun lokasi, serta diurutkan berdasarkan harga[cite: 1].
+- Endpoint katalog (`session/`, `markets/`, `listings/`, `sellers/`) dapat diakses publik (`GET`) tanpa wajib login. Listing berstatus `draft` atau `deactivated` mengembalikan `404` kecuali diakses oleh seller pemiliknya.
+- Endpoint `bookmarks/` dan `saved-searches/` mewajibkan akun Company Buyer aktif dan tidak diblokir (Guest, Seller, dan akun diblokir menerima `403`).
+- Autentikasi menggunakan session Django + header `X-ValuWaste-Client: mobile`.
 
 ### Modul 4 · Waste Request & Supply Aggregation (`/api/v1/aggregation/`)
 

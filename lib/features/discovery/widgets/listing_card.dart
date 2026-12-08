@@ -9,6 +9,7 @@ class StripedBanner extends StatelessWidget {
   final String label;
   final double height;
   final BorderRadius borderRadius;
+  final String? imageUrl;
 
   const StripedBanner({
     super.key,
@@ -16,11 +17,13 @@ class StripedBanner extends StatelessWidget {
     required this.label,
     this.height = 110,
     this.borderRadius = const BorderRadius.vertical(top: Radius.circular(8)),
+    this.imageUrl,
   });
 
   @override
   Widget build(BuildContext context) {
     final vw = Theme.of(context).extension<VwColors>()!;
+    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
 
     return ClipRRect(
       borderRadius: borderRadius,
@@ -29,24 +32,33 @@ class StripedBanner extends StatelessWidget {
         children: [
           SizedBox(
             height: height,
-            child: CustomPaint(
-              painter: _DiagonalStripePainter(baseColor: baseColor),
-            ),
+            child: hasImage
+                ? Image.network(
+                    imageUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => CustomPaint(
+                      painter: _DiagonalStripePainter(baseColor: baseColor),
+                    ),
+                  )
+                : CustomPaint(
+                    painter: _DiagonalStripePainter(baseColor: baseColor),
+                  ),
           ),
-          Container(
-            color: vw.ink,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: vw.head,
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
+          if (label.isNotEmpty)
+            Container(
+              color: vw.ink,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: vw.head,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -120,51 +132,64 @@ class ListingCard extends StatelessWidget {
                     baseColor: listing.bannerColor,
                     label: listing.title,
                     height: 105,
+                    imageUrl: listing.imageUrl,
                   ),
-                  if (SavedStore.instance.isBuyerLoggedIn)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: ListenableBuilder(
-                        listenable: SavedStore.instance,
-                        builder: (context, _) {
-                          final saved =
-                              SavedStore.instance.isBookmarked(listing.id);
-                          return Material(
-                            color: saved ? vw.lime : vw.paper,
+                  ListenableBuilder(
+                    listenable: SavedStore.instance,
+                    builder: (context, _) {
+                      if (!SavedStore.instance.isBuyerLoggedIn) {
+                        return const SizedBox.shrink();
+                      }
+                      final saved = SavedStore.instance.isBookmarked(
+                        listing.id,
+                      );
+                      return Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Material(
+                          color: saved ? vw.lime : vw.paper,
+                          borderRadius: BorderRadius.circular(6),
+                          child: InkWell(
                             borderRadius: BorderRadius.circular(6),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: () {
-                                SavedStore.instance.toggleBookmark(listing);
+                            onTap: () async {
+                              try {
+                                final nowSaved = await SavedStore.instance
+                                    .toggleBookmark(listing);
+                                if (!context.mounted) return;
                                 ScaffoldMessenger.of(context)
                                   ..hideCurrentSnackBar()
                                   ..showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        saved
-                                            ? 'Removed from Saved'
-                                            : 'Saved "${listing.title}"',
+                                        nowSaved
+                                            ? 'Saved "${listing.title}"'
+                                            : 'Removed from Saved',
                                       ),
                                       duration: const Duration(seconds: 1),
                                     ),
                                   );
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Icon(
-                                  saved
-                                      ? Icons.bookmark
-                                      : Icons.bookmark_border,
-                                  size: 18,
-                                  color: vw.ink,
-                                ),
+                              } catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(content: Text('$e')),
+                                  );
+                              }
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(
+                                saved ? Icons.bookmark : Icons.bookmark_border,
+                                size: 18,
+                                color: vw.ink,
                               ),
                             ),
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
               Padding(
