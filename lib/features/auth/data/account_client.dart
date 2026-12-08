@@ -9,12 +9,14 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import '../../../core/config/api_config.dart';
 
 class AccountPageData {
-  AccountPageData(this.uri, this.document);
+  AccountPageData(this.uri, this.document, {this.apiRole});
+  final String? apiRole;
   final Uri uri;
   final Document document;
 
   Element? get form => document.querySelector('form.form-stack');
   String get role =>
+      apiRole ??
       document
           .querySelector('.profile-page .role-badge')
           ?.text
@@ -51,6 +53,24 @@ class AccountClient {
     final uri = resolve(
       page.uri.resolve(form.attributes['action'] ?? '').toString(),
     );
+    if (uri.path == '/auth/login/' || uri.path == '/auth/logout/') {
+      final login = uri.path == '/auth/login/';
+      final request = http.Request(
+        'POST',
+        resolve(login ? '/auth/api/login/' : '/auth/api/logout/'),
+      );
+      request.headers.addAll({
+        'Content-Type': 'application/json',
+        'X-CSRFToken': fields['csrfmiddlewaretoken'] ?? '',
+        if (!kIsWeb) 'Referer': page.uri.toString(),
+      });
+      request.body = jsonEncode(
+        login
+            ? {'username': fields['username'], 'password': fields['password']}
+            : <String, String>{},
+      );
+      return _send(request);
+    }
     final request = http.MultipartRequest('POST', uri)
       ..fields.addAll(fields)
       ..files.addAll(files);
@@ -93,6 +113,24 @@ class AccountClient {
       session.loggedIn = session.cookies.containsKey('sessionid');
       await session.persist(jsonEncode(session.cookies));
     }
+    if (request.url.path == '/auth/api/login/') {
+      if (response.statusCode == 400) {
+        final error = jsonDecode(body);
+        throw FormatException(error['detail'] as String);
+      }
+      if (response.statusCode == 200) {
+        final account = jsonDecode(body);
+        if (account is! Map || account['role'] is! String) {
+          throw const FormatException('Invalid account response.');
+        }
+        session.loggedIn = true;
+        return load('/auth/profile/');
+      }
+    }
+    if (request.url.path == '/auth/api/logout/' && response.statusCode == 204) {
+      session.loggedIn = false;
+      return load('/auth/');
+    }
     if ([301, 302, 303].contains(response.statusCode)) {
       if (hops >= 5 || response.headers['location'] == null) {
         throw const FormatException('Account redirect failed.');
@@ -107,7 +145,25 @@ class AccountClient {
     final uri = response is http.BaseResponseWithUrl
         ? (response as http.BaseResponseWithUrl).url
         : request.url;
-    final result = AccountPageData(resolve(uri.toString()), doc);
+    String? apiRole;
+    if (uri.path == '/auth/profile/' &&
+        doc.querySelector('.profile-page') != null) {
+      final response = await client
+          .get(resolve('/auth/api/profile/'), headers: session.headers)
+          .timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) {
+        throw FormatException(
+          'Could not load profile (HTTP ${response.statusCode}).',
+        );
+      }
+      final account = jsonDecode(utf8.decode(response.bodyBytes));
+      apiRole = (account['role_label'] as String).toLowerCase();
+    }
+    final result = AccountPageData(
+      resolve(uri.toString()),
+      doc,
+      apiRole: apiRole,
+    );
     if (kIsWeb) {
       if (result.role.isNotEmpty) session.loggedIn = true;
       if (uri.path == '/auth/login/' || uri.path == '/auth/') {
