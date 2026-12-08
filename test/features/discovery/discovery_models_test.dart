@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:valuwaste_mobile/features/auth/pages/profile_page.dart';
 import 'package:valuwaste_mobile/features/discovery/models/market_item.dart';
 import 'package:valuwaste_mobile/features/discovery/models/province_mapper.dart';
 import 'package:valuwaste_mobile/features/discovery/models/saved_store.dart';
@@ -34,7 +35,7 @@ void main() {
     });
   });
 
-  group('MarketItem & MarketSupplierListing', () {
+  group('MarketItem, MarketSupplierListing & JSON parsing', () {
     const sampleListing = MarketSupplierListing(
       id: 44,
       categoryId: 6,
@@ -71,6 +72,64 @@ void main() {
       expect(sampleMarket.hasListingsInProvince('DKI Jakarta'), isTrue);
       expect(sampleMarket.hasListingsInProvince('Jawa Timur'), isFalse);
     });
+
+    test('DiscoverySessionInfo parses roles accurately', () {
+      final buyer = DiscoverySessionInfo.fromJson({
+        'authenticated': true,
+        'role': 'BUYER',
+        'user_id': 7,
+        'username': 'pt_buyer',
+        'display_name': 'PT Buyer',
+        'is_blocked': false,
+      });
+      expect(buyer.authenticated, isTrue);
+      expect(buyer.role, DemoAccount.buyer);
+      expect(buyer.userId, 7);
+
+      final seller = DiscoverySessionInfo.fromJson({
+        'authenticated': true,
+        'role': 'SELLER',
+      });
+      expect(seller.role, DemoAccount.seller);
+
+      final guest = DiscoverySessionInfo.fromJson({
+        'authenticated': false,
+        'role': null,
+      });
+      expect(guest.authenticated, isFalse);
+      expect(guest.role, isNull);
+    });
+
+    test('MarketSupplierListing.fromJson parses API payload', () {
+      final parsed = MarketSupplierListing.fromJson({
+        'id': 12,
+        'category_id': 4,
+        'category_name': 'Kertas Campur',
+        'title': 'Koran bekas',
+        'description': 'Kering rapi',
+        'price_per_kg': 1250.0,
+        'quantity_kg': 40.0,
+        'location': 'Depok',
+        'available': true,
+        'is_owner': false,
+        'is_bookmarked': true,
+        'updated_at_display': '07 Dec 2026',
+        'seller': {
+          'id': 99,
+          'name': 'Mas Yudi',
+          'location': 'Depok, Jawa Barat',
+          'verified': true,
+          'member_since': 'Oct 2026',
+          'active_listings_count': 3,
+          'active_capacity_kg': 180.0,
+        },
+      });
+      expect(parsed.id, 12);
+      expect(parsed.sellerId, 99);
+      expect(parsed.sellerVerified, isTrue);
+      expect(parsed.sellerCapacity, '3 listings, 180 kg in supply');
+      expect(parsed.lotValue, 50000);
+    });
   });
 
   group('SavedStore', () {
@@ -89,34 +148,36 @@ void main() {
     );
 
     setUp(() {
-      store.isBuyerLoggedIn = true;
-      for (final b in List.of(store.bookmarks)) {
-        store.removeBookmark(b.listing.id);
-      }
-      for (final s in List.of(store.savedSearches)) {
-        store.deleteSavedSearch(s.id);
-      }
+      store.resetForTest(role: DemoAccount.buyer);
     });
 
-    test('toggleBookmark adds and removes listing', () {
+    test('toggleBookmark adds and removes listing for buyer', () async {
       expect(store.isBookmarked(listing.id), isFalse);
 
-      store.toggleBookmark(listing);
+      await store.toggleBookmark(listing);
       expect(store.isBookmarked(listing.id), isTrue);
       expect(store.bookmarks.length, 1);
 
-      store.toggleBookmark(listing);
+      await store.toggleBookmark(listing);
       expect(store.isBookmarked(listing.id), isFalse);
       expect(store.bookmarks, isEmpty);
     });
 
-    test('updateBookmarkNote saves note on bookmarked listing', () {
-      store.toggleBookmark(listing);
-      store.updateBookmarkNote(listing.id, 'Hubungi minggu depan');
+    test('seller and guest cannot bookmark listings', () async {
+      store.resetForTest(role: DemoAccount.seller);
+      expect(store.isBuyerLoggedIn, isFalse);
+      final saved = await store.toggleBookmark(listing);
+      expect(saved, isFalse);
+      expect(store.bookmarks, isEmpty);
+    });
+
+    test('updateBookmarkNote saves note on bookmarked listing', () async {
+      await store.toggleBookmark(listing);
+      await store.updateBookmarkNote(listing.id, 'Hubungi minggu depan');
       expect(store.bookmarks.first.note, 'Hubungi minggu depan');
     });
 
-    test('add, rename, and delete SavedSearchAlert', () {
+    test('add, rename, and delete SavedSearchAlert', () async {
       final alert = SavedSearchAlert(
         id: 'alert-1',
         name: 'PET Jakarta',
@@ -124,14 +185,14 @@ void main() {
         province: 'DKI Jakarta',
       );
 
-      store.addSavedSearch(alert);
+      await store.addSavedSearch(alert);
       expect(store.savedSearches.length, 1);
       expect(store.savedSearches.first.filterSummary, contains('"PET"'));
 
-      store.renameSavedSearch('alert-1', 'PET Murah JKT');
+      await store.renameSavedSearch('alert-1', 'PET Murah JKT');
       expect(store.savedSearches.first.name, 'PET Murah JKT');
 
-      store.deleteSavedSearch('alert-1');
+      await store.deleteSavedSearch('alert-1');
       expect(store.savedSearches, isEmpty);
     });
   });

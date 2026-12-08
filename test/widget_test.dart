@@ -1,54 +1,158 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import 'package:valuwaste_mobile/app.dart';
-import 'package:valuwaste_mobile/core/widgets/page_header.dart';
+import 'package:valuwaste_mobile/features/auth/pages/profile_page.dart';
+import 'package:valuwaste_mobile/features/discovery/data/discovery_api.dart';
+import 'package:valuwaste_mobile/features/discovery/models/saved_store.dart';
 
-Finder pageTitle(String text) =>
-    find.descendant(of: find.byType(PageHeader), matching: find.text(text));
+class _TestCookieRequest extends CookieRequest {
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<void> persist(String cookies) async {}
+}
+
+DiscoveryApi _mockDiscoveryApi(_TestCookieRequest request) {
+  final client = MockClient((req) async {
+    if (req.url.path.endsWith('/markets/')) {
+      return http.Response(
+        jsonEncode({'count': 0, 'total_kg': 0, 'total_sellers': 0, 'results': []}),
+        200,
+      );
+    }
+    if (req.url.path.endsWith('/bookmarks/') ||
+        req.url.path.endsWith('/saved-searches/')) {
+      return http.Response(jsonEncode([]), 200);
+    }
+    return http.Response(
+      jsonEncode({
+        'authenticated': false,
+        'role': null,
+        'user_id': null,
+        'username': null,
+        'display_name': null,
+        'is_blocked': false,
+      }),
+      200,
+    );
+  });
+  return DiscoveryApi(request, client: client);
+}
 
 void main() {
-  // testWidgets('App opens on Community market with the ValuWaste top bar', (
-  //   tester,
-  // ) async {
-  //   await tester.pumpWidget(const ValuWasteApp());
+  setUp(() {
+    SavedStore.instance.resetForTest();
+  });
 
-  //   expect(pageTitle('Community market'), findsOneWidget);
-  //   expect(
-  //     find.descendant(of: find.byType(AppBar), matching: find.text('ValuWaste')),
-  //     findsOneWidget,
-  //   );
-  // });
-
-  testWidgets('Menu panel lists every module and switches pages', (
+  testWidgets('Guest menu only shows public Community market and Profile', (
     tester,
   ) async {
-    await tester.pumpWidget(const ValuWasteApp());
+    final req = _TestCookieRequest();
+    await tester.pumpWidget(
+      ValuWasteApp(
+        cookieRequest: req,
+        discoveryApi: _mockDiscoveryApi(req),
+        hydrateSession: false,
+      ),
+    );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
-    for (final label in [
-      'Community market',
-      'My listings',
-      'Orders',
-      'Transactions',
-      'Profile',
-    ]) {
-      expect(find.widgetWithText(InkWell, label), findsOneWidget);
-    }
 
-    // Profile dipakai di sini karena halaman ini belum memanggil API.
-    // Halaman yang memanggil API menampilkan loading terus di test, sehingga
-    // pumpAndSettle tidak pernah selesai.
-    await tester.tap(find.widgetWithText(InkWell, 'Profile'));
-    await tester.pumpAndSettle();
-    expect(pageTitle('Profile'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'My listings'), findsNothing);
+    expect(find.widgetWithText(InkWell, 'Orders'), findsNothing);
+    expect(find.widgetWithText(InkWell, 'Transactions'), findsNothing);
+    expect(find.widgetWithText(InkWell, 'Sign out'), findsNothing);
 
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Close ×'));
     await tester.pumpAndSettle();
     expect(find.text('Close ×'), findsNothing);
-    expect(pageTitle('Profile'), findsOneWidget);
+  });
+
+  testWidgets('Buyer menu matches web buyer access (no My listings)', (
+    tester,
+  ) async {
+    final req = _TestCookieRequest();
+    await tester.pumpWidget(
+      ValuWasteApp(
+        cookieRequest: req,
+        discoveryApi: _mockDiscoveryApi(req),
+        initialRole: DemoAccount.buyer,
+        hydrateSession: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Orders'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Transactions'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Sign out'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'My listings'), findsNothing);
+    expect(find.widgetWithText(InkWell, 'Waste Categories'), findsNothing);
+  });
+
+  testWidgets('Seller menu matches web seller access (no Orders)', (
+    tester,
+  ) async {
+    final req = _TestCookieRequest();
+    await tester.pumpWidget(
+      ValuWasteApp(
+        cookieRequest: req,
+        discoveryApi: _mockDiscoveryApi(req),
+        initialRole: DemoAccount.seller,
+        hydrateSession: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'My listings'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Transactions'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Sign out'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Orders'), findsNothing);
+  });
+
+  testWidgets('Admin menu matches web admin access (Waste Categories, no Orders)', (
+    tester,
+  ) async {
+    final req = _TestCookieRequest();
+    await tester.pumpWidget(
+      ValuWasteApp(
+        cookieRequest: req,
+        discoveryApi: _mockDiscoveryApi(req),
+        initialRole: DemoAccount.admin,
+        hydrateSession: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Waste Categories'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Transactions'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Sign out'), findsOneWidget);
+    expect(find.widgetWithText(InkWell, 'Orders'), findsNothing);
+    expect(find.widgetWithText(InkWell, 'My listings'), findsNothing);
   });
 }
