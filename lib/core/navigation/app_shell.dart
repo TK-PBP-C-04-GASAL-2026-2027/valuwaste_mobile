@@ -1,11 +1,11 @@
 // =============================================================================
-// app_shell.dart - kerangka navigasi: top bar + panel menu (desain web)
+// app_shell.dart - kerangka navigasi: top bar + menu panel + bottom navbar
 //
-// Hak akses menu mengikuti layout web ValuWaste:
-//   - Guest (belum login): Community market, Profile (Sign in / Register)
-//   - Buyer:               Community market, Orders, Transactions, Profile
-//   - Seller:              Community market, My listings, Transactions, Profile
-//   - Admin:               Community market, Waste Categories, Transactions, Profile
+// Hak akses tab & menu mengikuti layout web ValuWaste:
+//   - Guest (belum login): Market, Profile (Sign in / Register)
+//   - Buyer:               Market, Orders, Transactions, Profile
+//   - Seller:              Market, Listings, Transactions, Profile
+//   - Admin:               Market, Categories, Transactions, Profile
 // =============================================================================
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
@@ -23,6 +23,7 @@ import '../../features/listings/data/listings_api.dart';
 import '../../features/listings/pages/categories_page.dart';
 import '../../features/listings/pages/listings_page.dart';
 import '../../features/transactions/pages/orders_page.dart';
+import '../theme/vw_colors.dart';
 import 'app_menu.dart';
 import 'shell_scope.dart';
 
@@ -43,9 +44,18 @@ class AppShell extends StatefulWidget {
 }
 
 class _ShellPage {
-  const _ShellPage({required this.label, required this.page});
+  const _ShellPage({
+    required this.label,
+    required this.navLabel,
+    required this.icon,
+    required this.selectedIcon,
+    required this.page,
+  });
 
   final String label;
+  final String navLabel;
+  final IconData icon;
+  final IconData selectedIcon;
   final Widget page;
 }
 
@@ -56,13 +66,37 @@ class _AppShellState extends State<AppShell> {
   late final List<_ShellPage> _pages = [
     _ShellPage(
       label: 'Community market',
+      navLabel: 'Market',
+      icon: Icons.storefront_outlined,
+      selectedIcon: Icons.storefront,
       page: MarketPage(api: _discoveryApi),
     ),
-    _ShellPage(label: 'My listings', page: ListingsPage()),
-    _ShellPage(label: 'Orders', page: RequestsPage()),
-    _ShellPage(label: 'Transactions', page: OrdersPage()),
+    _ShellPage(
+      label: 'My listings',
+      navLabel: 'Listings',
+      icon: Icons.sell_outlined,
+      selectedIcon: Icons.sell,
+      page: ListingsPage(),
+    ),
+    _ShellPage(
+      label: 'Orders',
+      navLabel: 'Orders',
+      icon: Icons.inventory_2_outlined,
+      selectedIcon: Icons.inventory_2,
+      page: RequestsPage(),
+    ),
+    _ShellPage(
+      label: 'Transactions',
+      navLabel: 'Transactions',
+      icon: Icons.receipt_long_outlined,
+      selectedIcon: Icons.receipt_long,
+      page: OrdersPage(),
+    ),
     _ShellPage(
       label: 'Profile',
+      navLabel: 'Profile',
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
       page: ProfilePage(onSessionChanged: _resetAccountPages),
     ),
   ];
@@ -129,6 +163,11 @@ class _AppShellState extends State<AppShell> {
     };
   }
 
+  List<int> get _visibleTabIndices => [
+    for (var i = 0; i < _pages.length; i++)
+      if (_canAccessTab(i, _role)) i,
+  ];
+
   void _resetAccountPages(DemoAccount? role) {
     SavedStore.instance.syncSession(role, api: _discoveryApi);
     setState(() {
@@ -191,45 +230,82 @@ class _AppShellState extends State<AppShell> {
     showAppMenu(
       context,
       items: [
-        for (var i = 0; i < _pages.length; i++)
-          if (_canAccessTab(i, _role))
-            AppMenuItem(
-              label: i == 1 && _role == DemoAccount.admin
-                  ? 'Waste Categories'
-                  : _pages[i].label,
-              selected: i == _index,
-              onTap: () => _select(i),
-            ),
+        for (final i in _visibleTabIndices)
+          AppMenuItem(
+            label: i == 1 && _role == DemoAccount.admin
+                ? 'Waste Categories'
+                : _pages[i].label,
+            selected: i == _index,
+            onTap: () => _select(i),
+          ),
       ],
       onSignOut: _role != null ? _signOut : null,
     );
   }
 
+  NavigationDestination _destinationFor(int tabIndex) {
+    if (tabIndex == 1 && _role == DemoAccount.admin) {
+      return const NavigationDestination(
+        icon: Icon(Icons.category_outlined),
+        selectedIcon: Icon(Icons.category),
+        label: 'Categories',
+      );
+    }
+    final page = _pages[tabIndex];
+    return NavigationDestination(
+      icon: Icon(page.icon),
+      selectedIcon: Icon(page.selectedIcon),
+      label: page.navLabel,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final vw = Theme.of(context).extension<VwColors>()!;
+    final visibleTabs = _visibleTabIndices;
+    final selectedNavIndex = visibleTabs.indexOf(_index).clamp(
+      0,
+      visibleTabs.length - 1,
+    );
+
     return ShellScope(
       openMenu: _openMenu,
       selectTab: _select,
-      child: IndexedStack(
-        index: _index,
-        children: [
-          for (var i = 0; i < _pages.length; i++)
-            if (!_opened.contains(i))
-              const SizedBox.shrink()
-            else if (i == 1 && _role == DemoAccount.admin)
-              CategoriesPage(
-                key: ValueKey('categories-$_sessionEpoch'),
-                api: ListingsApi(context.read<CookieRequest>()),
-                showMenu: true,
-              )
-            else if (i == 4)
-              _pages[i].page
-            else
-              KeyedSubtree(
-                key: ValueKey('tab-$i-$_sessionEpoch'),
-                child: _pages[i].page,
-              ),
-        ],
+      child: Scaffold(
+        body: IndexedStack(
+          index: _index,
+          children: [
+            for (var i = 0; i < _pages.length; i++)
+              if (!_opened.contains(i))
+                const SizedBox.shrink()
+              else if (i == 1 && _role == DemoAccount.admin)
+                CategoriesPage(
+                  key: ValueKey('categories-$_sessionEpoch'),
+                  api: ListingsApi(context.read<CookieRequest>()),
+                  showMenu: true,
+                )
+              else if (i == 4)
+                _pages[i].page
+              else
+                KeyedSubtree(
+                  key: ValueKey('tab-$i-$_sessionEpoch'),
+                  child: _pages[i].page,
+                ),
+          ],
+        ),
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color: vw.paper,
+            border: Border(top: BorderSide(color: vw.line)),
+          ),
+          child: NavigationBar(
+            selectedIndex: selectedNavIndex,
+            onDestinationSelected: (navIndex) => _select(visibleTabs[navIndex]),
+            destinations: [
+              for (final tabIndex in visibleTabs) _destinationFor(tabIndex),
+            ],
+          ),
+        ),
       ),
     );
   }
