@@ -300,4 +300,46 @@ assets/fonts/              DM Sans (SIL Open Font License, lihat OFL.txt)
 | Enrico Oscar Harits Caloh | | | |
 | Pearlita Anindya Prameswari | | | |
 | Jeudi Augusto Asadullah | OpenAI Codex | Integrasi sesi Django di Flutter, formulir akun, dan pengujian | Menunggu tinjauan Jeudi |
-| Rania Aqila | | | |
+| Rania Aqila | Antigravity CLI (Gemini) | Membantu debugging error HTTP/CORS/403/404 saat integrasi DRF Modul 3 (`/api/v1/market/`) ke Flutter, penyelesaian konflik merge `settings.py`, penyesuaian hak akses role dan bottom navigation bar, serta pembaruan pengujian | Mengecek langsung URL endpoint API di browser dan DevTools untuk memastikan endpoint yang dipanggil sudah sesuai dan benar-benar mengembalikan data, mengidentifikasi error HTTP (`CORS`, `404`, `403`) saat pengujian mandiri, memastikan struktur DRF sesuai Tutorial 07 PBP (`api_views.py` dan `ModelSerializer`), serta memverifikasi kelulusan `manage.py test`, `flutter analyze`, dan `flutter test` |
+
+### Strategi prompt
+
+#### Modul 3
+
+**1. Problem Solving Error CORS dan HTTP 404 saat Memuat Data Community Market**
+
+**Prompt:**
+
+> "ini yang page community market datanya ga keload Access to fetch at 'http://127.0.0.1:8000/api/v1/market/markets/' from origin 'http://localhost:52566' has been blocked by CORS policy..." dan mengirimkan log lanjutan `GET https://enrico-oscar-valuwaste.pws.cs.ui.ac.id/api/v1/market/markets/ 404 (Not Found)`.
+
+**Jawaban:** AI menelusuri dua penyebab error tersebut: (1) Flutter Web membuka port acak (`localhost:52566`), sedangkan `settings.py` awalnya hanya mengizinkan port `3000`, sehingga preflight `OPTIONS` ditolak oleh CORS; AI lalu menambahkan `CORS_ALLOWED_ORIGIN_REGEXES` untuk `localhost` dan `127.0.0.1` pada mode `DEBUG`. (2) Error `404` muncul karena `ApiConfig.baseUrl` secara default masih mengarah ke server PWS yang belum memuat endpoint `/api/v1/market/`, bukan Django lokal (`--dart-define=API_BASE_URL=http://localhost:8000`).
+
+Saya memeriksa langsung tab Network dan Console di Chrome untuk memastikan permintaan benar-benar menembak server yang dituju dan status HTTP-nya berubah menjadi `200 OK`. Saya juga mengetes endpoint secara manual di browser setelah perubahan DRF di-deploy ke PWS untuk memastikan data kategori dan listing benar-benar termuat.
+
+**2. Problem Solving HTTP 403 saat Login dan Registrasi di Chrome serta Pengecekan Endpoint**
+
+**Prompt:**
+
+> "kenapa ya ini gw buat login ataupun create acc gabisa Failed to load resource: the server responded with a status of 403 () enrico-oscar-valuwaste.pws.cs.ui.ac.id/auth/register/seller/:1 Failed to load resource: the server responded with a status of 403 ()"
+
+**Jawaban:** AI memeriksa konfigurasi `settings.py`, endpoint autentikasi, dan header `Set-Cookie` langsung dari server PWS, lalu menemukan bahwa cookie `csrftoken` di PWS memakai `SameSite=Lax; Secure`. Pada Chrome, request `POST` dari `http://localhost:3000` ke `https://enrico-oscar-valuwaste.pws.cs.ui.ac.id` dianggap lintas situs (*cross-site*) sehingga cookie CSRF tidak terkirim dan ditolak dengan `403`, sedangkan pengujian pada target native atau Django lokal (`localhost:8000`) tidak terkena pembatasan tersebut.
+
+Saya mengecek sendiri alur login, registrasi, dan URL endpoint yang dipanggil dari aplikasi—ternyata memang ada konfigurasi endpoint yang belum sesuai—lalu setelah saya perbaiki dan uji ulang untuk setiap case user baik seller maupun buyer hingga alur tersebut dapat berjalan dengan benar tanpa error HTTP.
+
+**3. Perbaikan Format Card dan Penggantian Data Hardcode Menjadi Integrasi API**
+
+**Prompt:**
+
+> Meminta AI membuat dan menyesuaikan tampilan card pada halaman Community Market serta menghubungkan datanya dengan backend agar sesuai dengan desain dan fitur di web.
+
+**Jawaban:** AI menghasilkan susunan card dengan format tampilan yang tidak sesuai dengan desain aplikasi dan tetap mengisi datanya menggunakan daftar hardcode (`_dummyItems` serta nilai default statis pada model), alih-alih mengambil data dari backend melalui DRF sesuai pola Tutorial 07 PBP.
+
+Saya mengecek ulang kode yang dihasilkan secara mandiri untuk menelusuri bagian mana yang membuat format card berantakan dan bagian mana yang masih memakai data hardcode. Saya kemudian memperbaiki sendiri struktur tampilan `MarketCard` dan `ListingCard`, lalu mengganti seluruh data hardcode tersebut menjadi integrasi API DRF (`api_views.py` dan `ModelSerializer`) mengikuti alur tutorial hingga data asli dari backend tampil dengan benar.
+
+### Keterbatasan yang kami temukan
+
+#### Modul 3
+
+1. AI tidak selalu memahami konteks proyek dan integrasi backend yang dibutuhkan: alih-alih menghubungkan fitur ke API DRF sesuai pola Tutorial 07 PBP (`api_views.py` dan `ModelSerializer`), AI justru sempat memberikan data hardcode (`_dummyItems`) dan struktur endpoint yang tidak konsisten sehingga harus diperbaiki sendiri.
+2. AI tidak dapat melihat hasil render antarmuka secara langsung, sehingga komponen UI yang dibuatnya (seperti `MarketCard` dan `ListingCard`) sempat memiliki bentuk yang tidak sesuai desain serta ukuran yang menyebabkan *overflow* di layar mobile hingga harus ditelusuri dan disesuaikan ulang secara manual.
+3. Konfigurasi awal CORS dan perilaku runtime lintas lingkungan (port acak Flutter Web, perbedaan endpoint lokal vs PWS yang memicu `404`, ketidaksesuaian endpoint, serta pemblokiran cookie lintas situs `403` karena `SameSite=Lax`) tidak otomatis terdeteksi oleh AI dan baru ketahuan setelah diuji langsung di browser, DevTools Network, serta test suite.
