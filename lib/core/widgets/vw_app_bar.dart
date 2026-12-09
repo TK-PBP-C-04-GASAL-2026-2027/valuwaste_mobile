@@ -1,8 +1,8 @@
 // =============================================================================
 // vw_app_bar.dart - top bar ValuWaste (frame "Mobile top bar" di Figma lama)
 //
-// Hijau tinta, tinggi 64, padding 16: tulisan "ValuWaste" Bold 20 krem di
-// kiri, tombol menu kotak 40 di kanan (krem, garis #CCD4BC 1 px, sudut 6)
+// Hijau tinta, tinggi 64, padding 16: logo dan tulisan "ValuWaste" Bold 20
+// krem di kiri, tombol menu kotak 40 di kanan (krem, garis #CCD4BC 1 px, sudut 6)
 // berisi ikon menu dari Figma: tiga garis 13,3 x 11,7, tebal 2, ujung bulat,
 // warna #163A28, di tengah kotak 20.
 //
@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 
 import '../navigation/shell_scope.dart';
+import '../theme/app_assets.dart';
 import '../theme/vw_colors.dart';
 
 class VwAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -28,7 +29,14 @@ class VwAppBar extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: height,
       automaticallyImplyLeading: false,
       titleSpacing: 16,
-      title: const Text('ValuWaste'),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(AppAssets.logo, width: 32, height: 32),
+          const SizedBox(width: 10),
+          const Text('ValuWaste'),
+        ],
+      ),
       actions: [
         if (shell != null) ...[
           _MenuButton(onPressed: shell.openMenu),

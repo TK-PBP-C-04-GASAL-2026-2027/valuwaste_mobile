@@ -1,11 +1,11 @@
 {
-    "name": "valuwaste_mobile",
-    "short_name": "valuwaste_mobile",
+    "name": "ValuWaste",
+    "short_name": "ValuWaste",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#014421",
+    "theme_color": "#014421",
+    "description": "ValuWaste: marketplace limbah B2B.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
