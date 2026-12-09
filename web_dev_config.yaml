@@ -1,0 +1,6 @@
+server:
+  host: localhost
+  port: 3000
+  proxy:
+    - regex: '^/(auth|api|media)/'
+      target: https://enrico-oscar-valuwaste.pws.cs.ui.ac.id

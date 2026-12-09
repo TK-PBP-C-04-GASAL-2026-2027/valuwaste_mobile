@@ -8,13 +8,19 @@
 //   flutter run --dart-define=API_BASE_URL=http://<IP-laptop>:8000 (HP asli, satu Wi-Fi)
 // =============================================================================
 
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+
 class ApiConfig {
   const ApiConfig._();
 
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://enrico-oscar-valuwaste.pws.cs.ui.ac.id',
-  );
+  static const _override = String.fromEnvironment('API_BASE_URL');
+  static String get baseUrl {
+    if (_override.isNotEmpty) return _override;
+    if (kIsWeb && kDebugMode && Uri.base.origin == 'http://localhost:3000') {
+      return Uri.base.origin;
+    }
+    return 'https://enrico-oscar-valuwaste.pws.cs.ui.ac.id';
+  }
 
   /// Alamat lengkap dari path yang diawali '/', misalnya
   /// ApiConfig.url('/api/v1/aggregation/requests/').
