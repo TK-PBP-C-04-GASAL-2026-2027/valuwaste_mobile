@@ -38,31 +38,37 @@ Selain itu, ValuWaste juga bertujuan mendorong masyarakat untuk mendaur ulang de
 ## Value Proposition Questions
 
 **1. What does our product do?**
+
 ValuWaste menghubungkan masyarakat serta pelaku usaha yang ingin membuat limbah yang mereka miliki menjadi sesuatu yang bernilai ekonomis dengan para pembeli bisnis yang membutuhkan.
 
 **2. How does our product work?**
+
 Masyarakat, yang berperan sebagai penjual, akan mengunggah jenis, jumlah, serta kondisi dari limbah yang ingin dijual. Pembeli bisnis kemudian memilih kategori limbah dan menentukan jumlah yang dibutuhkan. Apabila ketersediaan limbah yang dibutuhkan tidak memadai pada satu penjual, pembeli bisnis dapat menggabungkan ketersediaan dari beberapa penjual hingga kebutuhannya terpenuhi.
 
 **3. What are the emotional drivers of purchasing?**
+
 - Penjual dan pembeli di sini dapat merasa berkontribusi terhadap lingkungan dengan mendaur ulang limbah.
 - Penjual (masyarakat) dapat merasa bahwa limbah yang awalnya tidak memiliki nilai, sekarang dapat memiliki nilai ekonomis.
 
 **4. Risks of switching to our product?**
-- Pengguna (khususnya pembeli bisnis) mungkin belum dapat percaya kualitas dan kondisi limbah yang dijual
-- Penjual (masyarakat) mungkin khawatir limbahnya tidak laku terjual dengan harga yang tidak sesuai
-- Pembeli bisnis mungkin khawatir adanya kualitas yang inkonsisten apabila limbah yang dibeli berasal dari beberapa penjual
-- Pengguna yang sebelumnya menggunakan sistem bank sampah mungkin sudah nyaman dengan cara lama
+
+- Pengguna (khususnya pembeli bisnis) mungkin belum dapat percaya kualitas dan kondisi limbah yang dijual.
+- Penjual (masyarakat) mungkin khawatir limbahnya tidak laku atau terjual dengan harga yang tidak sesuai.
+- Pembeli bisnis mungkin khawatir adanya kualitas yang inkonsisten apabila limbah yang dibeli berasal dari beberapa penjual.
+- Pengguna yang sebelumnya menggunakan sistem bank sampah mungkin sudah nyaman dengan cara lama.
 
 **5. What are the rational drivers of purchasing?**
-- Penjual (masyarakat) dapat menghasilkan uang dari menjual limbah
-- Penjual yang memiliki limbah dalam kuantitas kecil tetap dapat menjual limbahnya
-- Pembeli bisnis dapat memperoleh jumlah limbah yang lebih besar dengan menggabungkan supply dari beberapa seller
-- Pembeli bisnis dapat mencari limbah berdasarkan kategori dan jumlah yang dibutuhkan
+
+- Penjual (masyarakat) dapat menghasilkan uang dari menjual limbah.
+- Penjual yang memiliki limbah dalam kuantitas kecil tetap dapat menjual limbahnya.
+- Pembeli bisnis dapat memperoleh jumlah limbah yang lebih besar dengan menggabungkan pasokan dari beberapa penjual.
+- Pembeli bisnis dapat mencari limbah berdasarkan kategori dan jumlah yang dibutuhkan.
 - Transaksi jual-beli dan pencarian seller dapat terjadi secara terpusat dan praktis pada satu platform.
 
 **6. What do people currently do instead?**
+
 - **Penjual (masyarakat):** Menyimpan limbah dan memberikan ke pengepul, menjual ke bank sampah, mencari lewat media sosial, atau bahkan membuang limbah secara langsung.
-- **Pembeli bisnis:** Membeli lewat pengepul secara langsung atau bekerja sama dengan bank sampah atau perusahaan pengelola limbah
+- **Pembeli bisnis:** Membeli lewat pengepul secara langsung atau bekerja sama dengan bank sampah atau perusahaan pengelola limbah.
 
 ## Perbandingan dengan Kompetitor
 
@@ -73,17 +79,17 @@ Perbedaan utama ValuWaste ada pada mekanisme penggabungan pasokan dari penjual y
 ## Jenis & Peran Pengguna Aplikasi
 
 ### 1. Penyedia Limbah
-- **Target user:** Masyarakat umum, bank sampah, serta pelaku UMKM yang menghasilkan limbah (contoh: sektor F&B, tekstil, percetakan, dll)
-- **Motivasi user:** Menjual limbah yang masih memiliki nilai ekonomis meskipun dalam jumlah/kuantitas terbatas, mendapatkan sumber penghasilan sampingan, memperoleh akses pasar yang setara tanpa terhalang oleh dominasi seller skala besar
-- **Peran user:** Mengelola profil penjual, mengunggah dan mengedit listing limbah, menerima notifikasi alokasi pesanan dari pembeli, memberikan limbah ke jasa pengirim, dan memantau pendapatan
+- **Target user:** Masyarakat umum, bank sampah, serta pelaku UMKM yang menghasilkan limbah (contoh: sektor F&B, tekstil, dan percetakan).
+- **Motivasi user:** Menjual limbah yang masih memiliki nilai ekonomis meskipun dalam jumlah/kuantitas terbatas, mendapatkan sumber penghasilan sampingan, memperoleh akses pasar yang setara tanpa terhalang oleh dominasi seller skala besar.
+- **Peran user:** Mengelola profil penjual, mengunggah dan mengedit listing limbah, menerima notifikasi alokasi pesanan dari pembeli, memberikan limbah ke jasa pengirim, dan memantau pendapatan.
 
 ### 2. Pembeli Limbah
-- **Target user:** Perusahaan daur ulang, pabrik manufaktur pemanfaat bahan baku daur ulang
-- **Motivasi user:** Memotong waktu pencarian supplier dan memenuhi kebutuhan pasokan bahan baku limbah
-- **Peran user:** Melengkapi profile pembeli, mencari limbah yang diinginkan di katalog berbasis kategori material, menginput kebutuhan total volume limbah, membeli (check-out) limbah, melakukan konfirmasi penyelesaian proses pembayaran, melacak status pengiriman, dan melakukan konfirmasi penerimaan barang.
+- **Target user:** Perusahaan daur ulang dan pabrik manufaktur pemanfaat bahan baku daur ulang.
+- **Motivasi user:** Memotong waktu pencarian supplier dan memenuhi kebutuhan pasokan bahan baku limbah.
+- **Peran user:** Melengkapi profil pembeli, mencari limbah yang diinginkan di katalog berbasis kategori material, menginput kebutuhan total volume limbah, membeli (check-out) limbah, melakukan konfirmasi penyelesaian proses pembayaran, melacak status pengiriman, dan melakukan konfirmasi penerimaan barang.
 
 ### 3. Admin
-- **Target user:** tim pengelola aplikasi
+- **Target user:** Tim pengelola aplikasi.
 - **Peran user:** Memastikan integritas data transaksi, verifikasi validitas akun bisnis/penjual, mengelola data kategori limbah, serta menangani penyelesaian kendala.
 
 ## Modul yang Diimplementasikan
@@ -92,13 +98,13 @@ Perbedaan utama ValuWaste ada pada mekanisme penggabungan pasokan dari penjual y
 |---|---|---|---|---|
 | 1. Autentikasi, RBAC & User Profile | Jeudi Augusto Asadullah | `modul_1_jeudi` | `lib/features/auth/` | DRF untuk login, logout, dan baca profil. Form Django untuk alur akun lainnya |
 | 2. Waste Inventory & Listing | Pearlita Anindya Prameswari | `modul_2_pearl` | `lib/features/listings/` | `/api/inventory/listings/` dan `/api/inventory/categories/` |
-| 3. Discovery & Category-First Search | Rania Aqila | `modul_3_nia` | `lib/features/discovery/` | menyusul |
+| 3. Discovery & Category-First Search | Rania Aqila | `modul_3_nia` | `lib/features/discovery/` | `/api/v1/market/` |
 | 4. Waste Request & Supply Aggregation | Muhammad Faza Aqila | `modul_4_faza` | `lib/features/aggregation/` | `/api/v1/aggregation/` |
 | 5. Transaction, Tracking & Dashboards | Enrico Oscar Harits Caloh | `modul_5_rico` | `lib/features/transactions/` | `/api/v1/transactions/` |
 
 Kode bersama (tema, navigasi, koneksi API) ada di `lib/core/`.
 
-### Modul 1 pada Checkpoint 1
+### Catatan Modul 1
 
 Buka **Profile** untuk masuk atau mendaftar sebagai seller atau company buyer. Flutter menggunakan POST `/auth/api/login/`, GET `/auth/api/profile/`, dan POST `/auth/api/logout/`. Flutter merender formulir akun dari Django, mengirim token CSRF, dan menggunakan sesi yang sama dengan API inventory. Profil, foto, kata sandi, status verifikasi, dan pengelolaan akun admin tersimpan di server.
 
@@ -227,8 +233,7 @@ Butuh login (buyer, seller, atau admin). Buyer melihat pesanannya, seller meliha
 | DELETE | `dashboard/notifications/` | Bersihkan notifikasi dashboard |
 | GET | `report/[?q=<teks>&status=<STATUS>]` | Tabel laporan riwayat transaksi |
 
-Nilai parameter query `periode` (dipakai pada `orders/` dan `dashboard/`, default `semua`):  `bulan-ini`, `30-hari`, `3-bulan`, `tahun-ini`, `semua`.
-
+Nilai parameter query `periode` (dipakai pada `orders/` dan `dashboard/`, default `semua`): `bulan-ini`, `30-hari`, `3-bulan`, `tahun-ini`, `semua`.
 
 ## Sumber Data
 
@@ -249,7 +254,7 @@ flutter pub get
 flutter run
 ```
 
-Jalankan di emulator Android atau HP Android. Versi web (Chrome) tidak bisa memanggil API PWS karena server tidak mengizinkan CORS.
+Jalankan di emulator Android atau HP Android. Versi web (Chrome) tidak bisa memanggil API PWS karena server tidak mengizinkan CORS; untuk Chrome, pakai backend lokal seperti di [Catatan Modul 1](#catatan-modul-1).
 
 Secara default aplikasi memakai server PWS. Untuk server Django lokal:
 
@@ -284,20 +289,23 @@ lib/
     discovery/             Modul 3
     aggregation/           Modul 4
     transactions/          Modul 5
-assets/fonts/              DM Sans (SIL Open Font License, lihat OFL.txt)
+assets/
+  fonts/                   DM Sans (SIL Open Font License, lihat OFL.txt)
+  images/                  logo ValuWaste
 ```
 
 ## Tautan
 
-- **Aplikasi web dan API (PWS):** http://enrico-oscar-valuwaste.pws.cs.ui.ac.id/
+- **Aplikasi web dan API (PWS):** https://enrico-oscar-valuwaste.pws.cs.ui.ac.id/
 - **Desain UI/UX web (Figma):** https://www.figma.com/design/MNTMRkR9XEjzxLZCYFUa9c/ValuWaste?node-id=0-1
 - **APK:** https://github.com/TK-PBP-C-04-GASAL-2026-2027/valuwaste_mobile/releases/latest
+- **Video promosi:** https://drive.google.com/drive/folders/1OkU9ETt77TSxsTtu0-gk022_wrSv9cFN
 
 ## Deklarasi Penggunaan AI
 
 | Anggota | Alat AI | Dipakai untuk | Yang diperiksa atau diputuskan sendiri |
 |---|---|---|---|
-| Muhammad Faza Aqila | | | |
+| Muhammad Faza Aqila | Claude | Membantu menyusun skenario pengujian, *end-to-end* Modul 4 di emulator, memverifikasi konfigurasi alur CI/CD rilis APK di GitHub Actions, mengevaluasi perilaku *rendering* UI di emulator, merapikan integrasi aset logo dan *launcher icon* aplikasi mobile, serta memandu untuk pengerjaan modul 4 | Menjalankan seluruh skenario pengujian manual secara langsung di emulator Android terhadap API PWS menggunakan akun *company buyer*, mengelola pemisahan *branch* (`modul_4_faza` dan `core`) sesuai aturan kontribusi tim, memutuskan konsistensi penamaan merek pada `vw_app_bar.dart`, serta memvalidasi kelulusan 28 *unit/widget test* Modul 4, `flutter analyze`, `flutter test`, dan hasil *build* APK di GitHub Releases |
 | Enrico Oscar Harits Caloh | | | |
 | Pearlita Anindya Prameswari | ChatGPT (OpenAI) | Membantu penyesuaian fungsionalitas dan UI/UX, penyusunan skenario pengujian, analisis code coverage, serta debugging dan integrasi antarmodul. | Memeriksa dan menyesuaikan saran implementasi dengan struktur proyek, mempertahankan penggunaan **shared authentication**, menentukan solusi berdasarkan kebutuhan fitur dan dampaknya terhadap modul lain, serta memvalidasi perubahan melalui pengujian otomatis dan manual. |
 | Jeudi Augusto Asadullah | OpenAI Codex | Integrasi sesi Django di Flutter, formulir akun, dan pengujian | Menunggu tinjauan Jeudi |
@@ -306,28 +314,38 @@ assets/fonts/              DM Sans (SIL Open Font License, lihat OFL.txt)
 ### Strategi prompt
 
 #### Modul 2
+
 **1. Evaluasi Fungsionalitas dan Konsistensi UI/UX**
+
 **Prompt:**
+
 > "coba bantu review lagi modul aku, sesuaiin sama figma dan website yang udah dibuat sebelumnya. aku mau cek bukan cuma tampilannya tapi functionality-nya juga. terutama dropdown category, upload foto, sama autofill pickup location. category yang belum punya listing harusnya tetep muncul kan? terus buat edit listing aku maunya alamat yang sebelumnya udah disimpen tetep ada, jangan malah ketimpa alamat profile."
+
 **Jawaban:** ChatGPT membantu mengidentifikasi beberapa bagian yang perlu disesuaikan, baik dari sisi tampilan maupun perilaku fitur. Salah satunya adalah sumber data kategori yang digunakan pada *dropdown*. Apabila pilihan kategori hanya diambil dari listing yang sudah tersedia, kategori yang belum memiliki listing berpotensi tidak muncul sebagai pilihan.
 
 Saya kemudian menyesuaikan sumber data *dropdown* agar menggunakan daftar kategori dari *backend*, bukan hanya mengandalkan kategori yang terdapat pada listing. Untuk fitur *pickup location*, saya tetap mempertahankan alamat seller sebagai nilai awal pada form penambahan listing yang dapat diubah sesuai kebutuhan. Pada form edit, saya mempertahankan alamat yang sebelumnya tersimpan pada listing agar perubahan alamat profil tidak secara otomatis mengubah informasi listing. Saya juga mengevaluasi perubahan tampilan secara langsung dan membatasi penyesuaian pada komponen modul saya. Sebagai contoh, penyesuaian penamaan status dilakukan pada tampilan modul saya tanpa mengubah model bersama yang berpotensi memengaruhi implementasi anggota kelompok lainnya.
 
 **2. Unit Testing, Widget Testing, dan Code Coverage**
+
 **Prompt:**
+
 > "coba cek dari kode modul aku sama hasil coverage-nya, bagian mana aja yang masih belum ke-cover dan skenario apa yang perlu ditambahin. tapi aku gamau asal nambah test cuma buat ngejar persentase coverage yaa. kalo ada test yang fail, cek dulu itu emang ada bug di kode aku atau ekspektasi test-nya yang salah. kasih tau juga alasan kenapa masing-masing skenario perlu dites."
+
 **Jawaban:** ChatGPT membantu mengidentifikasi skenario pengujian dan menyusun test case untuk berbagai kondisi, seperti keberhasilan dan kegagalan request API, validasi input, perubahan data, penggunaan filter, serta interaksi pengguna dengan komponen antarmuka. ChatGPT juga membantu menganalisis penyebab kegagalan test dan bagian kode yang belum tercakup dalam laporan coverage.
 
 Saya kemudian memeriksa kembali skenario pengujian yang diberikan agar sesuai dengan perilaku aktual aplikasi. Ketika terdapat test yang gagal, saya tidak langsung mengubah kode utama agar test berhasil. Saya memeriksa terlebih dahulu apakah kegagalan tersebut berasal dari implementasi fitur atau ketidaksesuaian ekspektasi pada test. Saya juga menjalankan kembali pengujian setelah mengintegrasikan perubahan dari branch `main` untuk memastikan bahwa fitur modul saya tetap berjalan setelah digabungkan dengan modul anggota kelompok lainnya. Sebanyak 101 test pada modul ini yang berhasil dijalankan setelah integrasi tersebut. Selain pengujian otomatis, saya melakukan pengujian manual karena hasil *unit test* dan *widget test* belum tentu merepresentasikan seluruh kondisi aplikasi ketika terhubung dengan backend secara langsung.
 
 **3. Debugging Authentication dan Integrasi Navigasi**
+
 **Prompt:**
+
 > "ini kenapa yaa pas aku coba connect flutter ke pws malah http 403, padahal pas ke local bisa semua. coba bantu cek apakah masalahnya di cors, csrf, authentication, atau emang dari modul aku. terus aku juga nemu bug setelah merge navbar terbaru. kalo sign out dari hamburger, pas buka profile ternyata masih belum ke-sign out. tapi kalo sign out langsung dari profile aman. bisa bantu cek dari zip terbaru aku ga? cari perubahan yang paling minimal aja soalnya fitur lainnya udah bisa semua."
+
 **Jawaban:** ChatGPT membantu menganalisis kemungkinan penyebab `HTTP 403` dengan memeriksa konfigurasi `CORS`, `CSRF`, serta pengiriman *cookie* pada request antara Flutter Web dan Django. Dalam proses diskusi, terdapat alternatif untuk mengubah konfigurasi `SameSite` pada cookie di lingkungan *production* agar dapat digunakan pada request lintas situs.
 
 Saya tidak langsung menerapkan seluruh perubahan konfigurasi yang disarankan karena pengaturan tersebut berkaitan dengan keamanan *authentication* pada keseluruhan aplikasi. Saya mempertahankan penyesuaian `CORS` yang diperlukan, tetapi tidak melanjutkan perubahan konfigurasi `SameSite` sebelum dampaknya terhadap keamanan dan integrasi sistem dapat dipastikan. Saya juga membedakan keberhasilan pengujian pada `localhost` dengan keberhasilan integrasi pada PWS. Untuk permasalahan *sign out* melalui hamburger menu, ChatGPT membantu menelusuri pengelolaan state pada `AppShell`. Permasalahan tersebut berkaitan dengan halaman Profile yang masih mempertahankan state akun sebelumnya setelah pengguna melakukan sign out melalui hamburger menu.
 
-Saya kemudian memilih untuk menambahkan perubahan kecil pada method `_signOut()` di `app_shell.dart`, yaitu menghapus halaman Profile dari kumpulan halaman yang dipertahankan sehingga halaman tersebut dapat dibuat kembali dengan status authentication terbaru. Saya tidak mengubah keseluruhan mekanisme logout karena sign out melalui halaman Profile sudah berfungsi dengan baik. Setelah perubahan diterapkan, saya melakukan pengujian manual pada kedua jalur sign out dan memastikan bahwa permasalahan tersebut berhasil teratasi pada lingkungan lokal. 
+Saya kemudian memilih untuk menambahkan perubahan kecil pada method `_signOut()` di `app_shell.dart`, yaitu menghapus halaman Profile dari kumpulan halaman yang dipertahankan sehingga halaman tersebut dapat dibuat kembali dengan status authentication terbaru. Saya tidak mengubah keseluruhan mekanisme logout karena sign out melalui halaman Profile sudah berfungsi dengan baik. Setelah perubahan diterapkan, saya melakukan pengujian manual pada kedua jalur sign out dan memastikan bahwa permasalahan tersebut berhasil teratasi pada lingkungan lokal.
 
 #### Modul 3
 
@@ -361,10 +379,46 @@ Saya mengecek sendiri alur login, registrasi, dan URL endpoint yang dipanggil da
 
 Saya mengecek ulang kode yang dihasilkan secara mandiri untuk menelusuri bagian mana yang membuat format card berantakan dan bagian mana yang masih memakai data hardcode. Saya kemudian memperbaiki sendiri struktur tampilan `MarketCard` dan `ListingCard`, lalu mengganti seluruh data hardcode tersebut menjadi integrasi API DRF (`api_views.py` dan `ModelSerializer`) mengikuti alur tutorial hingga data asli dari backend tampil dengan benar.
 
-### Keterbatasan yang kami temukan
-
-#### Modul 3
+**Keterbatasan:**
 
 1. AI tidak selalu memahami konteks proyek dan integrasi backend yang dibutuhkan: alih-alih menghubungkan fitur ke API DRF sesuai pola Tutorial 07 PBP (`api_views.py` dan `ModelSerializer`), AI justru sempat memberikan data hardcode (`_dummyItems`) dan struktur endpoint yang tidak konsisten sehingga harus diperbaiki sendiri.
 2. AI tidak dapat melihat hasil render antarmuka secara langsung, sehingga komponen UI yang dibuatnya (seperti `MarketCard` dan `ListingCard`) sempat memiliki bentuk yang tidak sesuai desain serta ukuran yang menyebabkan *overflow* di layar mobile hingga harus ditelusuri dan disesuaikan ulang secara manual.
 3. Konfigurasi awal CORS dan perilaku runtime lintas lingkungan (port acak Flutter Web, perbedaan endpoint lokal vs PWS yang memicu `404`, ketidaksesuaian endpoint, serta pemblokiran cookie lintas situs `403` karena `SameSite=Lax`) tidak otomatis terdeteksi oleh AI dan baru ketahuan setelah diuji langsung di browser, DevTools Network, serta test suite.
+
+#### Modul 4
+
+**1. Penyusunan Skenario Pengujian End-to-End dan Validasi Integrasi API Mobile**
+
+**Prompt:**
+
+> "coba bantu susun alur buat saya ngetes modul 4 dari ujung ke ujung di emulator supaya semua bagian CRUD dan edge case-nya kena, sekalian pastiin bagian saya udah beneran nyambung ke backend PWS dan bukan data dummy."
+
+**Jawaban:** Claude membantu merinci urutan skenario pengujian fungsionalitas Modul 4 (`/api/v1/aggregation/`) pada aplikasi Flutter, mulai dari autentikasi sebagai *company buyer* terverifikasi, validasi form kosong, pratinjau pasokan dengan *debounce* saat mengetik kebutuhan `kg`, pengelolaan *bundle* (ubah kuantitas, tambah saran seller, susun ulang prioritas pasokan, hapus seller dengan *optimistic UI*), penandaan status siap *checkout*, pencarian dan filter daftar, hingga pembatalan *request*. Claude juga membantu memverifikasi bahwa 13 endpoint pada `aggregation_api.dart` telah memanggil API PWS menggunakan *shared session* `CookieRequest` dan header `X-ValuWaste-Client: mobile`, sementara data tiruan hanya digunakan di direktori `test/aggregation/` agar CI dapat berjalan tanpa ketergantungan server.
+
+Saya kemudian menjalankan seluruh rangkaian pengujian tersebut secara langsung di emulator Android menggunakan akun *company buyer* yang telah diverifikasi admin, lalu mengecek sinkronisasi data *request* dan perubahan statusnya secara langsung pada server PWS. Selain itu, saya memastikan seluruh 28 *unit/widget test* pada modul ini berjalan hijau sebelum melakukan *merge* ke `main`.
+
+**2. Penyiapan Alur CI/CD Rilis APK dan Isolasi Branch Repository Mobile**
+
+**Prompt:**
+
+> "untuk setup CI/CD yang otomatis build dan publish APK ke GitHub Releases setiap push ke main, sebaiknya pakai branch baru atau langsung pakai branch core yang sudah ada di repo?"
+
+**Jawaban:** Claude membandingkan opsi penggunaan *branch* fitur (`modul_4_faza`), *branch* baru, dan *branch* `core` berdasarkan struktur repository mobile (`CONTRIBUTING`), lalu merekomendasikan penggunaan `core` khusus untuk perubahan infrastruktur bersama (`.github/workflows/flutter-ci.yml`) agar terpisah dari kode fitur modul dan tidak menghambat *code review*. Claude juga membantu mengecek kelengkapan *diff* konfigurasi workflow rilis APK serta langkah pemulihan apabila terjadi kendala izin *workflow* pada GitHub Actions.
+
+Saya memeriksa sendiri riwayat *commit* dan status perubahan lokal menggunakan `git status` serta `git diff --stat` untuk memastikan hanya file workflow dan tautan APK di `README.md` yang ikut ter-commit. Setelah *pull request* dari `core` di-merge ke `main`, saya memantau langsung eksekusi *job* `release-apk` di tab GitHub Actions hingga file `valuwaste-<nomor>.apk` berhasil terbit pada halaman GitHub Releases.
+
+**3. Pengecekan Perilaku Rendering Emulator dan Integrasi Logo Aplikasi Mobile**
+
+**Prompt:**
+
+> "pas saya scroll daftar request di emulator kayak agak patah-patah dan ada efek melebar stretch di ujung layar, itu bug di kode saya atau normal? sekalian mau pastiin penulisan nama ValuWaste di sebelah logo pada top bar mobile yang sesuai desain."
+
+**Jawaban:** Claude menjelaskan bahwa efek melar (*stretch*) di ujung daftar merupakan perilaku *overscroll* bawaan Android 12+ pada Material 3, sedangkan ketidakmulusan *scroll* dipengaruhi oleh mode *debug* dan beban memori emulator. Untuk aset visual aplikasi mobile, Claude membantu menyiapkan versi vektor logo (`assets/images/logo.png`) beserta *launcher icon* Android (`android/app/src/main/res`), serta membandingkan variasi penulisan antara nama produk (`ValuWaste`) dan *wordmark* pada Figma Mobile.
+
+Saya menguji langsung perbedaan performa antara mode *debug* dan `--release` (`flutter run --release`) di emulator untuk memastikan tidak ada masalah performa pada kode UI Modul 4. Untuk tampilan logo pada `vw_app_bar.dart`, saya memutuskan tetap mempertahankan penulisan `ValuWaste` agar konsisten dengan desain utama aplikasi, menghapus instalasi aplikasi lama di emulator untuk membersihkan *cache* ikon, serta menjalankan `flutter analyze` dan `flutter test` sebelum membuat *pull request*.
+
+**Keterbatasan:**
+
+1. **AI tidak memeriksa konvensi *branch* repository sejak awal sehingga menyarankan alur Git yang kurang tepat:** Saat menyiapkan konfigurasi CI/CD rilis APK (`.github/workflows/flutter-ci.yml`), Claude awalnya menyarankan pembuatan *branch* baru (`ci_release_apk`). Saran ini kurang sesuai dengan aturan kontribusi tim di `CONTRIBUTING` yang mengarahkan perubahan infrastruktur bersama ke *branch* `core`. Saya mengoreksi pendekatan tersebut dengan mengecek *branch* yang sudah ada (`core` dan `chore/core-git-flow`), menarik 48 *commit* terbaru dari `main` agar `core` sinkron, memeriksa rincian perubahan lewat `git diff --stat`, lalu mengajukan *pull request* dari `core` ke `main`.
+2. **AI hanya mengevaluasi kesiapan modul dan performa UI secara statis tanpa menjalankan aplikasi maupun membaca rubrik asli:** Saat diminta memeriksa kesiapan seluruh modul di repository, Claude hanya membaca struktur kode dan respons endpoint secara statis tanpa menjalankan aplikasi per modul maupun merujuk pada rubrik penilaian asli. Begitu pula ketika muncul gejala *scroll* yang terasa berat dan efek *stretch* di emulator, AI hanya menganalisisnya secara teoretis. Saya menindaklanjuti hal tersebut dengan menguji langsung Modul 4 di emulator dalam mode `--release` (`flutter run --release`) untuk memverifikasi bahwa performa *scroll* dan efek *overscroll* berjalan normal, serta menyelaraskan kembali cakupan pengujian dan dokumentasi Modul 4 dengan rubrik penilaian tim.
+3. **AI hanya memeriksa integrasi API secara statis dan melewatkan ketergantungan data uji lintas modul:** Saat memvalidasi koneksi Modul 4 ke server PWS, Claude hanya mengecek pemanggilan endpoint pada `aggregation_api.dart` tanpa menguji kondisi data riil di server (ketersediaan stok material dan status verifikasi akun *company buyer*), serta awalnya mengarahkan pembatalan (*cancel*) seluruh *request* uji coba padahal *bundle* tersebut masih dibutuhkan untuk menguji alur *checkout* pada Modul 5. Saya menjalankan pengujian *end-to-end* secara langsung di emulator menggunakan akun *company buyer* terverifikasi dan memisahkan data uji coba agar *bundle* berstatus *ready for checkout* tetap tersedia untuk pengujian integrasi dengan Modul 5.
