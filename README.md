@@ -91,7 +91,7 @@ Perbedaan utama ValuWaste ada pada mekanisme penggabungan pasokan dari penjual y
 | Modul | Penanggung jawab | Branch | Folder Flutter | API Django |
 |---|---|---|---|---|
 | 1. Autentikasi, RBAC & User Profile | Jeudi Augusto Asadullah | `modul_1_jeudi` | `lib/features/auth/` | DRF untuk login, logout, dan baca profil. Form Django untuk alur akun lainnya |
-| 2. Waste Inventory & Listing | Pearlita Anindya Prameswari | `modul_2_pearl` | `lib/features/listings/` | menyusul |
+| 2. Waste Inventory & Listing | Pearlita Anindya Prameswari | `modul_2_pearl` | `lib/features/listings/` | `/api/inventory/listings/` dan `/api/inventory/categories/` |
 | 3. Discovery & Category-First Search | Rania Aqila | `modul_3_nia` | `lib/features/discovery/` | menyusul |
 | 4. Waste Request & Supply Aggregation | Muhammad Faza Aqila | `modul_4_faza` | `lib/features/aggregation/` | `/api/v1/aggregation/` |
 | 5. Transaction, Tracking & Dashboards | Enrico Oscar Harits Caloh | `modul_5_rico` | `lib/features/transactions/` | `/api/v1/transactions/` |
@@ -118,6 +118,22 @@ Semua endpoint adalah Django REST Framework di server web ValuWaste.
 - **Login:** session Django lewat `CookieRequest` dari `pbp_django_auth`. Satu `CookieRequest` dibuat di `lib/app.dart` dan dipakai semua modul.
 - **Header wajib:** `X-ValuWaste-Client: mobile` (sudah dipasang otomatis di `lib/core/network/api_client.dart`). Header ini membuat POST/PATCH/DELETE dari aplikasi tidak ditolak cek CSRF.
 - **Format error:** `{"detail": "..."}` atau `{"<field>": ["..."]}` (format bawaan DRF).
+
+### Modul 1 · Autentikasi dan profil (`/auth/`)
+
+Formulir berikut menggunakan sesi Django. Flutter mengambil field, pilihan peran, nilai profil, dan token CSRF dari formulir server. Pesan validasi ditampilkan pada halaman akun.
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET, POST | `login/` | Masuk dengan akun Django |
+| POST | `logout/` | Akhiri sesi untuk semua modul |
+| GET, POST | `register/seller/`, `register/buyer/` | Daftar sesuai peran |
+| GET, POST | `profile/` | Lihat dan ubah data profil serta foto |
+| GET, POST | `profile/password/` | Ubah kata sandi |
+| POST | `profile/deactivate/` | Nonaktifkan akun sendiri |
+| GET | `manage-users/` | Lihat daftar pengguna sebagai admin |
+| GET, POST | `manage-users/create/`, `manage-users/<id>/edit/` | Buat dan ubah akun |
+| POST | `manage-users/<id>/status/`, `manage-users/<id>/delete/` | Verifikasi, blokir, atau hapus akun |
 
 ### Modul 2 · Waste Inventory & Listing Management (`/api/inventory/`)
 
@@ -213,21 +229,6 @@ Butuh login (buyer, seller, atau admin). Buyer melihat pesanannya, seller meliha
 
 Nilai parameter query `periode` (dipakai pada `orders/` dan `dashboard/`, default `semua`):  `bulan-ini`, `30-hari`, `3-bulan`, `tahun-ini`, `semua`.
 
-### Modul 1 · Autentikasi dan profil (`/auth/`)
-
-Formulir berikut menggunakan sesi Django. Flutter mengambil field, pilihan peran, nilai profil, dan token CSRF dari formulir server. Pesan validasi ditampilkan pada halaman akun.
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET, POST | `login/` | Masuk dengan akun Django |
-| POST | `logout/` | Akhiri sesi untuk semua modul |
-| GET, POST | `register/seller/`, `register/buyer/` | Daftar sesuai peran |
-| GET, POST | `profile/` | Lihat dan ubah data profil serta foto |
-| GET, POST | `profile/password/` | Ubah kata sandi |
-| POST | `profile/deactivate/` | Nonaktifkan akun sendiri |
-| GET | `manage-users/` | Lihat daftar pengguna sebagai admin |
-| GET, POST | `manage-users/create/`, `manage-users/<id>/edit/` | Buat dan ubah akun |
-| POST | `manage-users/<id>/status/`, `manage-users/<id>/delete/` | Verifikasi, blokir, atau hapus akun |
 
 ## Sumber Data
 
@@ -298,11 +299,35 @@ assets/fonts/              DM Sans (SIL Open Font License, lihat OFL.txt)
 |---|---|---|---|
 | Muhammad Faza Aqila | | | |
 | Enrico Oscar Harits Caloh | | | |
-| Pearlita Anindya Prameswari | | | |
+| Pearlita Anindya Prameswari | ChatGPT (OpenAI) | Membantu penyesuaian fungsionalitas dan UI/UX, penyusunan skenario pengujian, analisis code coverage, serta debugging dan integrasi antarmodul. | Memeriksa dan menyesuaikan saran implementasi dengan struktur proyek, mempertahankan penggunaan **shared authentication**, menentukan solusi berdasarkan kebutuhan fitur dan dampaknya terhadap modul lain, serta memvalidasi perubahan melalui pengujian otomatis dan manual. |
 | Jeudi Augusto Asadullah | OpenAI Codex | Integrasi sesi Django di Flutter, formulir akun, dan pengujian | Menunggu tinjauan Jeudi |
 | Rania Aqila | Antigravity CLI (Gemini) | Membantu debugging error HTTP/CORS/403/404 saat integrasi DRF Modul 3 (`/api/v1/market/`) ke Flutter, penyelesaian konflik merge `settings.py`, penyesuaian hak akses role dan bottom navigation bar, serta pembaruan pengujian | Mengecek langsung URL endpoint API di browser dan DevTools untuk memastikan endpoint yang dipanggil sudah sesuai dan benar-benar mengembalikan data, mengidentifikasi error HTTP (`CORS`, `404`, `403`) saat pengujian mandiri, memastikan struktur DRF sesuai Tutorial 07 PBP (`api_views.py` dan `ModelSerializer`), serta memverifikasi kelulusan `manage.py test`, `flutter analyze`, dan `flutter test` |
 
 ### Strategi prompt
+
+#### Modul 2
+**1. Evaluasi Fungsionalitas dan Konsistensi UI/UX**
+**Prompt:**
+> "coba bantu review lagi modul aku, sesuaiin sama figma dan website yang udah dibuat sebelumnya. aku mau cek bukan cuma tampilannya tapi functionality-nya juga. terutama dropdown category, upload foto, sama autofill pickup location. category yang belum punya listing harusnya tetep muncul kan? terus buat edit listing aku maunya alamat yang sebelumnya udah disimpen tetep ada, jangan malah ketimpa alamat profile."
+**Jawaban:** ChatGPT membantu mengidentifikasi beberapa bagian yang perlu disesuaikan, baik dari sisi tampilan maupun perilaku fitur. Salah satunya adalah sumber data kategori yang digunakan pada *dropdown*. Apabila pilihan kategori hanya diambil dari listing yang sudah tersedia, kategori yang belum memiliki listing berpotensi tidak muncul sebagai pilihan.
+
+Saya kemudian menyesuaikan sumber data *dropdown* agar menggunakan daftar kategori dari *backend*, bukan hanya mengandalkan kategori yang terdapat pada listing. Untuk fitur *pickup location*, saya tetap mempertahankan alamat seller sebagai nilai awal pada form penambahan listing yang dapat diubah sesuai kebutuhan. Pada form edit, saya mempertahankan alamat yang sebelumnya tersimpan pada listing agar perubahan alamat profil tidak secara otomatis mengubah informasi listing. Saya juga mengevaluasi perubahan tampilan secara langsung dan membatasi penyesuaian pada komponen modul saya. Sebagai contoh, penyesuaian penamaan status dilakukan pada tampilan modul saya tanpa mengubah model bersama yang berpotensi memengaruhi implementasi anggota kelompok lainnya.
+
+**2. Unit Testing, Widget Testing, dan Code Coverage**
+**Prompt:**
+> "coba cek dari kode modul aku sama hasil coverage-nya, bagian mana aja yang masih belum ke-cover dan skenario apa yang perlu ditambahin. tapi aku gamau asal nambah test cuma buat ngejar persentase coverage yaa. kalo ada test yang fail, cek dulu itu emang ada bug di kode aku atau ekspektasi test-nya yang salah. kasih tau juga alasan kenapa masing-masing skenario perlu dites."
+**Jawaban:** ChatGPT membantu mengidentifikasi skenario pengujian dan menyusun test case untuk berbagai kondisi, seperti keberhasilan dan kegagalan request API, validasi input, perubahan data, penggunaan filter, serta interaksi pengguna dengan komponen antarmuka. ChatGPT juga membantu menganalisis penyebab kegagalan test dan bagian kode yang belum tercakup dalam laporan coverage.
+
+Saya kemudian memeriksa kembali skenario pengujian yang diberikan agar sesuai dengan perilaku aktual aplikasi. Ketika terdapat test yang gagal, saya tidak langsung mengubah kode utama agar test berhasil. Saya memeriksa terlebih dahulu apakah kegagalan tersebut berasal dari implementasi fitur atau ketidaksesuaian ekspektasi pada test. Saya juga menjalankan kembali pengujian setelah mengintegrasikan perubahan dari branch `main` untuk memastikan bahwa fitur modul saya tetap berjalan setelah digabungkan dengan modul anggota kelompok lainnya. Sebanyak 101 test pada modul ini yang berhasil dijalankan setelah integrasi tersebut. Selain pengujian otomatis, saya melakukan pengujian manual karena hasil *unit test* dan *widget test* belum tentu merepresentasikan seluruh kondisi aplikasi ketika terhubung dengan backend secara langsung.
+
+**3. Debugging Authentication dan Integrasi Navigasi**
+**Prompt:**
+> "ini kenapa yaa pas aku coba connect flutter ke pws malah http 403, padahal pas ke local bisa semua. coba bantu cek apakah masalahnya di cors, csrf, authentication, atau emang dari modul aku. terus aku juga nemu bug setelah merge navbar terbaru. kalo sign out dari hamburger, pas buka profile ternyata masih belum ke-sign out. tapi kalo sign out langsung dari profile aman. bisa bantu cek dari zip terbaru aku ga? cari perubahan yang paling minimal aja soalnya fitur lainnya udah bisa semua."
+**Jawaban:** ChatGPT membantu menganalisis kemungkinan penyebab `HTTP 403` dengan memeriksa konfigurasi `CORS`, `CSRF`, serta pengiriman *cookie* pada request antara Flutter Web dan Django. Dalam proses diskusi, terdapat alternatif untuk mengubah konfigurasi `SameSite` pada cookie di lingkungan *production* agar dapat digunakan pada request lintas situs.
+
+Saya tidak langsung menerapkan seluruh perubahan konfigurasi yang disarankan karena pengaturan tersebut berkaitan dengan keamanan *authentication* pada keseluruhan aplikasi. Saya mempertahankan penyesuaian `CORS` yang diperlukan, tetapi tidak melanjutkan perubahan konfigurasi `SameSite` sebelum dampaknya terhadap keamanan dan integrasi sistem dapat dipastikan. Saya juga membedakan keberhasilan pengujian pada `localhost` dengan keberhasilan integrasi pada PWS. Untuk permasalahan *sign out* melalui hamburger menu, ChatGPT membantu menelusuri pengelolaan state pada `AppShell`. Permasalahan tersebut berkaitan dengan halaman Profile yang masih mempertahankan state akun sebelumnya setelah pengguna melakukan sign out melalui hamburger menu.
+
+Saya kemudian memilih untuk menambahkan perubahan kecil pada method `_signOut()` di `app_shell.dart`, yaitu menghapus halaman Profile dari kumpulan halaman yang dipertahankan sehingga halaman tersebut dapat dibuat kembali dengan status authentication terbaru. Saya tidak mengubah keseluruhan mekanisme logout karena sign out melalui halaman Profile sudah berfungsi dengan baik. Setelah perubahan diterapkan, saya melakukan pengujian manual pada kedua jalur sign out dan memastikan bahwa permasalahan tersebut berhasil teratasi pada lingkungan lokal. 
 
 #### Modul 3
 
