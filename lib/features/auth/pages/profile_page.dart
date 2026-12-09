@@ -15,9 +15,15 @@ import 'account_form.dart';
 enum DemoAccount { seller, buyer, admin }
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, this.onSessionChanged, this.client});
+  const ProfilePage({
+    super.key,
+    this.onSessionChanged,
+    this.client,
+    this.active = true,
+  });
   final ValueChanged<DemoAccount?>? onSessionChanged;
   final http.Client? client;
+  final bool active;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -85,9 +91,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> load(String path) => run(() => api.load(path));
 
-  Widget link(String title, String path) => OutlinedButton(
-    onPressed: busy ? null : () => load(path),
-    child: Text(title),
+  Widget link(String title, String path) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: OutlinedButton(
+      onPressed: busy ? null : () => load(path),
+      child: Text(title),
+    ),
   );
 
   Widget action(dom.Element form) {
@@ -135,98 +144,110 @@ class _ProfilePageState extends State<ProfilePage> {
     final profile = doc?.querySelector('.profile-page');
     final photo = profile?.querySelector('.profile-avatar')?.attributes['src'];
     final path = current?.uri.path;
-    return Scaffold(
-      appBar: const VwAppBar(),
-      body: ListView(
-        padding: VwSpacing.page,
-        children: [
-          const PageHeader(title: 'Profile'),
-          const SizedBox(height: VwSpacing.gap),
-          if (busy) const Text('Loading account…'),
-          if (error != null)
-            Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          if (profile != null) ...[
-            if (photo != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Image.network(
-                  current!.uri.resolve(photo).toString(),
-                  width: 72,
-                  height: 72,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(Icons.person),
-                ),
+    final nestedForm =
+        path != null &&
+        !const {'/auth/', '/auth/login/', '/auth/profile/'}.contains(path);
+    return PopScope(
+      canPop: !widget.active || !nestedForm,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.active && nestedForm && !busy) {
+          load(role == null ? '/auth/login/' : '/auth/profile/');
+        }
+      },
+      child: Scaffold(
+        appBar: const VwAppBar(),
+        body: ListView(
+          padding: VwSpacing.page,
+          children: [
+            const PageHeader(title: 'Profile'),
+            const SizedBox(height: VwSpacing.gap),
+            if (busy) const Text('Loading account…'),
+            if (error != null)
+              Text(
+                error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            Text(
-              profile.querySelector('.account-summary h3')?.text.trim() ?? '',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text(
-              [
-                current!.role,
-                profile.querySelector('.status-badge')?.text.trim(),
-              ].nonNulls.join(' · '),
-            ),
-          ] else if (doc != null && form != null)
-            Text(
-              doc.querySelector('h1')?.text.trim() ??
-                  doc.querySelector('title')?.text.split('·').first.trim() ??
-                  'Account',
-            ),
-          if (form != null)
-            AccountForm(
-              key: ObjectKey(form),
-              form: form,
-              busy: busy,
-              onSubmit: (fields, files) =>
-                  run(() => api.submit(current!, form, fields, files)),
-            ),
-          if (path == '/auth/manage-users/') ...[
-            link('Create user', '/auth/manage-users/create/'),
-            for (final row in doc!.querySelectorAll('tbody tr'))
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final cell in row.querySelectorAll('td').take(3))
-                        Text(cell.text.trim()),
-                      if (row.querySelector('a[href]') case final edit?)
-                        link('Edit', edit.attributes['href']!),
-                      Wrap(
-                        children: [
-                          for (final f in row.querySelectorAll(
-                            'form[method=post]',
-                          ))
-                            action(f),
-                        ],
-                      ),
-                    ],
+            if (profile != null) ...[
+              if (photo != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Image.network(
+                    current!.uri.resolve(photo).toString(),
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const Icon(Icons.person),
                   ),
                 ),
+              Text(
+                profile.querySelector('.account-summary h3')?.text.trim() ?? '',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-          ],
-          if (role == null) ...[
-            if (path != '/auth/login/') link('Sign in', '/auth/login/'),
-            if (path != '/auth/register/seller/')
-              link('Register as seller', '/auth/register/seller/'),
-            if (path != '/auth/register/buyer/')
-              link('Register as company buyer', '/auth/register/buyer/'),
-          ] else ...[
-            if (profile == null) link('Back to profile', '/auth/profile/'),
-            if (role == DemoAccount.admin && path != '/auth/manage-users/')
-              link('Manage users', '/auth/manage-users/'),
-            if (profile != null) ...[
-              link('Change password', '/auth/profile/password/'),
-              for (final f in profile.querySelectorAll('form[action]'))
-                action(f),
+              Text(
+                [
+                  current!.role,
+                  profile.querySelector('.status-badge')?.text.trim(),
+                ].nonNulls.join(' · '),
+              ),
+            ] else if (doc != null && form != null)
+              Text(
+                doc.querySelector('h1')?.text.trim() ??
+                    doc.querySelector('title')?.text.split('·').first.trim() ??
+                    'Account',
+              ),
+            if (form != null)
+              AccountForm(
+                key: ObjectKey(form),
+                form: form,
+                busy: busy,
+                onSubmit: (fields, files) =>
+                    run(() => api.submit(current!, form, fields, files)),
+              ),
+            if (path == '/auth/manage-users/') ...[
+              link('Create user', '/auth/manage-users/create/'),
+              for (final row in doc!.querySelectorAll('tbody tr'))
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final cell in row.querySelectorAll('td').take(3))
+                          Text(cell.text.trim()),
+                        if (row.querySelector('a[href]') case final edit?)
+                          link('Edit', edit.attributes['href']!),
+                        Wrap(
+                          children: [
+                            for (final f in row.querySelectorAll(
+                              'form[method=post]',
+                            ))
+                              action(f),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 12),
+            if (role == null) ...[
+              if (path != '/auth/login/') link('Sign in', '/auth/login/'),
+              if (path != '/auth/register/seller/')
+                link('Register as seller', '/auth/register/seller/'),
+              if (path != '/auth/register/buyer/')
+                link('Register as company buyer', '/auth/register/buyer/'),
+            ] else ...[
+              if (profile == null) link('Back to profile', '/auth/profile/'),
+              if (role == DemoAccount.admin && path != '/auth/manage-users/')
+                link('Manage users', '/auth/manage-users/'),
+              if (profile != null) ...[
+                link('Change password', '/auth/profile/password/'),
+                for (final f in profile.querySelectorAll('form[action]'))
+                  action(f),
+              ],
             ],
           ],
-        ],
+        ),
       ),
     );
   }
