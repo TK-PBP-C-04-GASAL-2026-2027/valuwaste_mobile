@@ -300,10 +300,30 @@ assets/fonts/              DM Sans (SIL Open Font License, lihat OFL.txt)
 | Muhammad Faza Aqila | | | |
 | Enrico Oscar Harits Caloh | | | |
 | Pearlita Anindya Prameswari | ChatGPT (OpenAI) | Membantu penyesuaian fungsionalitas dan UI/UX, penyusunan skenario pengujian, analisis code coverage, serta debugging dan integrasi antarmodul. | Memeriksa dan menyesuaikan saran implementasi dengan struktur proyek, mempertahankan penggunaan **shared authentication**, menentukan solusi berdasarkan kebutuhan fitur dan dampaknya terhadap modul lain, serta memvalidasi perubahan melalui pengujian otomatis dan manual. |
-| Jeudi Augusto Asadullah | OpenAI Codex | Integrasi sesi Django di Flutter, formulir akun, dan pengujian | Menunggu tinjauan Jeudi |
+| Jeudi Augusto Asadullah | OpenAI Codex | Evaluasi integrasi Flutter dengan Django, diagnosis CSRF di PWS, serta pelengkapan tampilan dan navigasi Profile. | Saya menyusun skema awal, menjalankan migrasi, menentukan path, serta mengimplementasikan logika autentikasi dan otorisasi. Saya juga memeriksa request login melalui Chrome DevTools dan mencoba kembali login setelah perbaikan. |
 | Rania Aqila | Antigravity CLI (Gemini) | Membantu debugging error HTTP/CORS/403/404 saat integrasi DRF Modul 3 (`/api/v1/market/`) ke Flutter, penyelesaian konflik merge `settings.py`, penyesuaian hak akses role dan bottom navigation bar, serta pembaruan pengujian | Mengecek langsung URL endpoint API di browser dan DevTools untuk memastikan endpoint yang dipanggil sudah sesuai dan benar-benar mengembalikan data, mengidentifikasi error HTTP (`CORS`, `404`, `403`) saat pengujian mandiri, memastikan struktur DRF sesuai Tutorial 07 PBP (`api_views.py` dan `ModelSerializer`), serta memverifikasi kelulusan `manage.py test`, `flutter analyze`, dan `flutter test` |
 
 ### Strategi prompt
+
+#### Modul 1
+
+**1. Evaluasi login Flutter Web ke PWS**
+
+**Prompt:**
+
+> "ini kenapa ya, kok dicek gabisa tapi di local bisa"
+
+Saya menyertakan hasil pemeriksaan request login dari tab Network di Chrome.
+
+**Jawaban:** Codex membantu menelusuri respons Django dan atribut cookie yang dikirim PWS. Cookie CSRF memakai `SameSite=Lax`, sehingga Chrome tidak menyertakannya saat Flutter di localhost mengirim permintaan login lintas situs. Codex melengkapi konfigurasi preview dengan proxy pengembangan Flutter. Saya mencoba kembali login dari laptop dan mengonfirmasi hasilnya.
+
+**2. Evaluasi penempatan tombol dan navigasi profil**
+
+**Prompt:**
+
+> "ini benerin desainnya kids (placingnya aja ga rapih kek button gitu gitu), abis itu bagian profil rawan ke home screen beberapa tombolnya, dicek dah itu"
+
+**Jawaban:** Codex meninjau susunan tombol akun dan cara tab Profile menyimpan halaman aktif. Form pendaftaran dan pengaturan akun dimuat di dalam tab yang sama. Codex membantu memberi jarak pada tombol dan menangani aksi kembali dari subhalaman agar pengguna dapat kembali ke halaman masuk atau profil sesuai status sesi.
 
 #### Modul 2
 **1. Evaluasi Fungsionalitas dan Konsistensi UI/UX**
@@ -362,6 +382,10 @@ Saya mengecek sendiri alur login, registrasi, dan URL endpoint yang dipanggil da
 Saya mengecek ulang kode yang dihasilkan secara mandiri untuk menelusuri bagian mana yang membuat format card berantakan dan bagian mana yang masih memakai data hardcode. Saya kemudian memperbaiki sendiri struktur tampilan `MarketCard` dan `ListingCard`, lalu mengganti seluruh data hardcode tersebut menjadi integrasi API DRF (`api_views.py` dan `ModelSerializer`) mengikuti alur tutorial hingga data asli dari backend tampil dengan benar.
 
 ### Keterbatasan yang kami temukan
+
+#### Modul 1
+
+Pengujian login di Chrome mengungkap masalah cookie pada Flutter Web. Di emulator, saat profil diedit, server mengembalikan HTTP 500. Penyebab error tersebut masih perlu dikonfirmasi melalui log Django saat kejadian.
 
 #### Modul 3
 
