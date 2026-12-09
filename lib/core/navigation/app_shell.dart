@@ -63,7 +63,7 @@ class _AppShellState extends State<AppShell> {
   late final DiscoveryApi _discoveryApi =
       widget.discoveryApi ?? DiscoveryApi(context.read<CookieRequest>());
 
-  late final List<_ShellPage> _pages = [
+  List<_ShellPage> get _pages => [
     _ShellPage(
       label: 'Community market',
       navLabel: 'Market',
@@ -97,7 +97,10 @@ class _AppShellState extends State<AppShell> {
       navLabel: 'Profile',
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
-      page: ProfilePage(onSessionChanged: _resetAccountPages),
+      page: ProfilePage(
+        active: _index == 4,
+        onSessionChanged: _resetAccountPages,
+      ),
     ),
   ];
 

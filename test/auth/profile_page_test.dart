@@ -68,6 +68,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Register as seller'));
+    await tester.pumpAndSettle();
+    expect(find.text('Register as seller'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Register as seller'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, 'seller-test');
     await tester.enterText(find.byType(TextFormField).last, 'sample password');
     await tester.tap(find.text('Sign in'));
