@@ -46,12 +46,15 @@ DiscoveryApi _mockDiscoveryApi(_TestCookieRequest request) {
   return DiscoveryApi(request, client: client);
 }
 
+Finder _inBottomNav(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+
 void main() {
   setUp(() {
     SavedStore.instance.resetForTest();
   });
 
-  testWidgets('Guest menu only shows public Community market and Profile', (
+  testWidgets('Guest bottom navbar and menu only show Market and Profile', (
     tester,
   ) async {
     final req = _TestCookieRequest();
@@ -64,11 +67,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(_inBottomNav('Market'), findsOneWidget);
+    expect(_inBottomNav('Profile'), findsOneWidget);
+    expect(_inBottomNav('Listings'), findsNothing);
+    expect(_inBottomNav('Orders'), findsNothing);
+    expect(_inBottomNav('Transactions'), findsNothing);
+
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'My listings'), findsNothing);
     expect(find.widgetWithText(InkWell, 'Orders'), findsNothing);
     expect(find.widgetWithText(InkWell, 'Transactions'), findsNothing);
@@ -79,7 +88,7 @@ void main() {
     expect(find.text('Close ×'), findsNothing);
   });
 
-  testWidgets('Buyer menu matches web buyer access (no My listings)', (
+  testWidgets('Buyer bottom navbar and menu match web buyer access', (
     tester,
   ) async {
     final req = _TestCookieRequest();
@@ -93,19 +102,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(_inBottomNav('Market'), findsOneWidget);
+    expect(_inBottomNav('Orders'), findsOneWidget);
+    expect(_inBottomNav('Transactions'), findsOneWidget);
+    expect(_inBottomNav('Profile'), findsOneWidget);
+    expect(_inBottomNav('Listings'), findsNothing);
+    expect(_inBottomNav('Categories'), findsNothing);
+
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Orders'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Transactions'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'Sign out'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'My listings'), findsNothing);
     expect(find.widgetWithText(InkWell, 'Waste Categories'), findsNothing);
   });
 
-  testWidgets('Seller menu matches web seller access (no Orders)', (
+  testWidgets('Seller bottom navbar and menu match web seller access', (
     tester,
   ) async {
     final req = _TestCookieRequest();
@@ -119,18 +132,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(_inBottomNav('Market'), findsOneWidget);
+    expect(_inBottomNav('Listings'), findsOneWidget);
+    expect(_inBottomNav('Transactions'), findsOneWidget);
+    expect(_inBottomNav('Profile'), findsOneWidget);
+    expect(_inBottomNav('Orders'), findsNothing);
+    expect(_inBottomNav('Categories'), findsNothing);
+
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'My listings'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Transactions'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'Sign out'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'Orders'), findsNothing);
   });
 
-  testWidgets('Admin menu matches web admin access (Waste Categories, no Orders)', (
+  testWidgets('Admin bottom navbar and menu match web admin access', (
     tester,
   ) async {
     final req = _TestCookieRequest();
@@ -144,13 +162,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(_inBottomNav('Market'), findsOneWidget);
+    expect(_inBottomNav('Categories'), findsOneWidget);
+    expect(_inBottomNav('Transactions'), findsOneWidget);
+    expect(_inBottomNav('Profile'), findsOneWidget);
+    expect(_inBottomNav('Orders'), findsNothing);
+    expect(_inBottomNav('Listings'), findsNothing);
+
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(InkWell, 'Community market'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'Waste Categories'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Transactions'), findsOneWidget);
-    expect(find.widgetWithText(InkWell, 'Profile'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'Sign out'), findsOneWidget);
     expect(find.widgetWithText(InkWell, 'Orders'), findsNothing);
     expect(find.widgetWithText(InkWell, 'My listings'), findsNothing);

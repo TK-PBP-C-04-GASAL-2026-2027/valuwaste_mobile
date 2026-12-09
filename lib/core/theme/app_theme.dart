@@ -315,6 +315,36 @@ class AppTheme {
         linearTrackColor: vw.head,
         circularTrackColor: Colors.transparent,
       ),
+
+      // Bottom navbar: latar kertas, indikator pill lime sudut 6, ikon & teks tinta.
+      navigationBarTheme: NavigationBarThemeData(
+        height: 68,
+        backgroundColor: vw.paper,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: vw.lime,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 22,
+            color: states.contains(WidgetState.selected) ? vw.ink : vw.muted,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 12,
+            height: 16 / 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? vw.ink : vw.muted,
+          ),
+        ),
+      ),
     );
   }
 }
