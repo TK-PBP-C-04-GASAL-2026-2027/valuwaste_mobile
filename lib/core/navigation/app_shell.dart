@@ -190,20 +190,16 @@ class _AppShellState extends State<AppShell> {
         'form[action*="logout"]',
       );
       if (logoutForm != null) {
-        await client.submit(
-          profilePage,
-          logoutForm,
-          {
-            for (final input in logoutForm.querySelectorAll('input[name]'))
-              input.attributes['name']!: input.attributes['value'] ?? '',
-          },
-          const [],
-        );
+        await client.submit(profilePage, logoutForm, {
+          for (final input in logoutForm.querySelectorAll('input[name]'))
+            input.attributes['name']!: input.attributes['value'] ?? '',
+        }, const []);
       }
       if (!mounted) return;
       _resetAccountPages(null);
       setState(() {
         _index = 0;
+        _opened.remove(4);
         _opened.add(0);
       });
     } catch (_) {
@@ -263,10 +259,9 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final vw = Theme.of(context).extension<VwColors>()!;
     final visibleTabs = _visibleTabIndices;
-    final selectedNavIndex = visibleTabs.indexOf(_index).clamp(
-      0,
-      visibleTabs.length - 1,
-    );
+    final selectedNavIndex = visibleTabs
+        .indexOf(_index)
+        .clamp(0, visibleTabs.length - 1);
 
     return ShellScope(
       openMenu: _openMenu,
